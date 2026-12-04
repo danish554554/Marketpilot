@@ -148,11 +148,12 @@ export function SignupPage() {
     setError('');
     setResendSuccess('');
     try {
-      await api.resendOtp(email);
+      const res = await api.resendOtp(email);
+      setOtpCode('');
       setCountdown(60);
-      setResendSuccess('A fresh verification code was sent to your Gmail inbox.');
+      setResendSuccess(res?.message || 'A fresh verification code was sent to your Gmail inbox.');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Could not resend code. Please try again shortly.');
+      setError(err.response?.data?.detail || err.message || 'Could not resend code. Please try again shortly.');
     } finally {
       setResending(false);
     }
