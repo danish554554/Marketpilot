@@ -117,7 +117,7 @@ class TrendIngestService:
             }
             queries = [
                 ("tiktok", f"site:tiktok.com {query}"),
-                ("instagram", f"site:instagram.com/reel {query}"),
+                ("instagram", f"site:instagram.com {query}"),
             ]
             per_plat = max(2, limit // 2)
             for plat, q in queries:
@@ -392,9 +392,17 @@ class TrendIngestService:
                 summary = (raw.get("summary") or "Grounded market signal captured from live web feeds.")[:500].strip()
                 source_name = raw.get("source_name", "Live Discovery Feed")[:100]
                 source_url = raw.get("source_url", "https://trends.google.com")
-                plat = TrendPlatform.GOOGLE_TRENDS if "google" in raw.get("platform", "") else (
-                    TrendPlatform.TIKTOK if "tiktok" in raw.get("platform", "") else TrendPlatform.GENERAL
-                )
+                raw_plat = (raw.get("platform") or "general").lower().strip()
+                try:
+                    plat = TrendPlatform(raw_plat)
+                except ValueError:
+                    plat = (
+                        TrendPlatform.GOOGLE_TRENDS if "google" in raw_plat else
+                        TrendPlatform.TIKTOK if "tiktok" in raw_plat else
+                        TrendPlatform.INSTAGRAM if "instagram" in raw_plat else
+                        TrendPlatform.FACEBOOK if "facebook" in raw_plat else
+                        TrendPlatform.GENERAL
+                    )
 
                 cat = category_hint or "Ecommerce"
                 angles = [
@@ -441,12 +449,16 @@ class TrendIngestService:
         """
         raw_trends: list[dict] = []
 
-        # 0. Fetch live Facebook & Instagram Ads (Meta Ad Library) + TikTok/IG Reels (Serper/Apify) if configured
-        search_seed = category_hint or "cash on delivery"
+        # 0. Fetch live Facebook & Instagram Ads (Meta Ad Library) + TikTok/IG (Serper/Apify) if configured
+        clean_hint = (category_hint or "").strip()
+        if not clean_hint or "e-commerce" in clean_hint.lower() or "retail" in clean_hint.lower():
+            search_seed = "trending gadget"
+        else:
+            search_seed = clean_hint
         meta_ads = cls.fetch_meta_ad_library(query=search_seed, country=geo, limit=limit_per_source)
         raw_trends.extend(meta_ads)
 
-        social_live = cls.fetch_tiktok_instagram_live(query=f"{search_seed} product", country=geo, limit=limit_per_source)
+        social_live = cls.fetch_tiktok_instagram_live(query=f"{search_seed} viral", country=geo, limit=limit_per_source)
         raw_trends.extend(social_live)
 
         # 1. Fetch from dedicated E-Commerce Product Radar
