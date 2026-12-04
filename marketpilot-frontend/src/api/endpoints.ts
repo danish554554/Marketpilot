@@ -327,4 +327,33 @@ export const api = {
     const res = await apiClient.get('/export/workspace-backup');
     return res.data;
   },
+
+  // E-Commerce Closed-Loop Learning & Feedback
+  recordLearningFeedback: async (params: {
+    signal_type: 'copied' | 'scheduled' | 'approved' | 'regenerated' | 'winner' | 'poor';
+    product_name?: string;
+    channel?: string;
+    funnel_stage?: string;
+    hook_text?: string;
+    offer_text?: string;
+    roas?: number;
+    ctr?: number;
+    orders_count?: number;
+    rto_rate?: number;
+    notes?: string;
+  }) => {
+    const res = await apiClient.post('/learning/feedback', params);
+    return res.data;
+  },
+  getLearningInsights: async (): Promise<{
+    total_signals: number;
+    winning_hooks: string[];
+    avoided_hooks: string[];
+    top_channels: string[];
+    winning_offers: string[];
+    recent_signals: any[];
+  }> => {
+    const res = await apiClient.get('/learning/insights');
+    return res.data;
+  },
 };

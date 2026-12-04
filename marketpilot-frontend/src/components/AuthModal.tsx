@@ -115,7 +115,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
                   <Briefcase size={12} className="text-brand-green" />
-                  <span>Business Industry *</span>
+                  <span>E-Commerce Store Niche *</span>
                 </label>
                 <select
                   value={selectedIndustry}
@@ -127,18 +127,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       {ind.icon} {ind.label}
                     </option>
                   ))}
-                  <option value={OTHER_INDUSTRY_OPTION}>➕ Other (Specify Custom Industry...)</option>
                 </select>
-                {selectedIndustry === OTHER_INDUSTRY_OPTION && (
-                  <input
-                    type="text"
-                    required
-                    value={customIndustry}
-                    onChange={(e) => setCustomIndustry(e.target.value)}
-                    placeholder="Specify custom industry (e.g. Solar, Salon, Real Estate)..."
-                    className="mt-2 w-full px-3 py-2 text-xs rounded-lg border border-emerald-300 focus:outline-none focus:border-brand-green"
-                  />
-                )}
               </div>
             </>
           )}

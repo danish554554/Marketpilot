@@ -123,16 +123,16 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="absolute right-0 top-full mt-2 bg-white border border-brand-line rounded-2xl shadow-xl p-2 w-72 z-50">
               <div className="px-2.5 py-1.5 border-b border-slate-100 mb-1">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Active Business Industry
+                  E-Commerce Store Niche
                 </p>
                 <p className="text-xs font-bold text-brand-ink truncate">
-                  {activeProfile.icon} {industry}
+                  {activeProfile.icon} {activeProfile.label}
                 </p>
               </div>
 
               <div className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5">
                 {PRESET_INDUSTRIES.map((ind) => {
-                  const isSelected = ind.id.toLowerCase() === industry.toLowerCase();
+                  const isSelected = ind.id.toLowerCase() === activeProfile.id.toLowerCase();
                   return (
                     <button
                       key={ind.id}
@@ -152,48 +152,6 @@ export const Header: React.FC<HeaderProps> = ({
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="mt-1.5 pt-1.5 border-t border-slate-100">
-                {!isCustomMode ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsCustomMode(true)}
-                    className="w-full text-left px-2.5 py-2 rounded-xl text-xs font-extrabold text-brand-green hover:bg-emerald-50 flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <span>➕</span>
-                    <span>Other (Specify Custom Industry...)</span>
-                  </button>
-                ) : (
-                  <form onSubmit={handleSaveCustomIndustry} className="p-1.5 bg-slate-50 rounded-xl space-y-2">
-                    <label className="block text-[10px] font-bold text-slate-600">
-                      Enter Any Business Branch / Industry:
-                    </label>
-                    <input
-                      type="text"
-                      autoFocus
-                      value={customIndustryInput}
-                      onChange={(e) => setCustomIndustryInput(e.target.value)}
-                      placeholder="e.g. Solar Energy, Salon, Real Estate..."
-                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-brand-line rounded-lg focus:outline-none focus:border-brand-green"
-                    />
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setIsCustomMode(false)}
-                        className="px-2 py-1 text-[10px] font-bold text-slate-500 hover:text-slate-700"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="px-2.5 py-1 text-[10px] font-extrabold bg-brand-green text-white rounded-lg hover:bg-brand-green-dark"
-                      >
-                        Apply Industry
-                      </button>
-                    </div>
-                  </form>
-                )}
               </div>
             </div>
           )}

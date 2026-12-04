@@ -431,6 +431,14 @@ export const Studio: React.FC<StudioProps> = ({
     navigator.clipboard.writeText(fullText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+    api.recordLearningFeedback({
+      signal_type: 'copied',
+      product_name: selectedProduct?.name,
+      channel: activeTab,
+      funnel_stage: funnelStage,
+      hook_text: hook,
+      offer_text: customOffer || cta,
+    }).catch(() => {});
   };
 
   const handleScheduleInCalendar = () => {

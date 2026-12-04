@@ -58,18 +58,8 @@ export function generateProductMarketingFunnel(
   const desc = product.description?.trim() || '';
   const combined = `${prodName} ${desc} ${(product.features || []).join(' ')} ${(product.pain_points || []).join(' ')}`.toLowerCase();
 
-  const hasTechSignal = /\b(saas|software|app|gaas|web app|mobile app|platform|dashboard|api|crm|erp|automation|analytics|cloud|plugin|extension|portal|ai tool)\b/i.test(
-    combined
-  );
-
-  const isTech =
-    isTechIndustry(industryName) ||
-    product.category === 'tech' ||
-    product.category === 'saas' ||
-    product.category === 'gaas' ||
-    product.category === 'ai' ||
-    product.category === 'software' ||
-    hasTechSignal;
+  // MarketPilot AI is exclusively focused on E-Commerce & D2C Retail
+  const isTech = false;
 
   const isUrdu =
     targetCountry?.toLowerCase().includes('pakistan') ||

@@ -366,7 +366,7 @@ export const Planner: React.FC<PlannerProps> = ({
             <label className="block text-[10px] font-extrabold text-slate-600 uppercase flex items-center justify-between">
               <span className="flex items-center gap-1">
                 <Briefcase size={11} className="text-brand-green" />
-                Business Industry / Branch
+                E-Commerce Store Niche
               </span>
               <span className="text-[9px] text-brand-green font-bold">Auto-sets channels</span>
             </label>
@@ -380,20 +380,7 @@ export const Planner: React.FC<PlannerProps> = ({
                   {ind.icon} {ind.label}
                 </option>
               ))}
-              <option value={OTHER_INDUSTRY_OPTION}>➕ Other (Specify Custom Industry...)</option>
             </select>
-
-            {industryDropdownValue === OTHER_INDUSTRY_OPTION && (
-              <div>
-                <input
-                  type="text"
-                  value={customIndustryText}
-                  onChange={(e) => handleCustomIndustryApply(e.target.value)}
-                  placeholder="Type your industry (e.g. Solar Energy, Salon, Real Estate, Gym)..."
-                  className="w-full text-xs p-2 rounded-lg border border-emerald-300 bg-white text-brand-ink focus:outline-none focus:border-brand-green"
-                />
-              </div>
-            )}
           </div>
 
           {/* 2. Promotion Mode: Organic + Paid vs Organic Only vs Paid Only */}

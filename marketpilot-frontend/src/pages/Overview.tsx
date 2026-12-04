@@ -37,6 +37,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { getIndustryProfile, isTechIndustry } from '../utils/industry';
 import { generateProductMarketingFunnel } from '../utils/funnel';
+import { api } from '../api/endpoints';
 
 interface OverviewProps {
   onNavigate: (page: string, productId?: string) => void;
@@ -137,12 +138,7 @@ export const Overview: React.FC<OverviewProps> = ({
     );
   }, [heroProduct, industry, targetCountry, isUrduMarket]);
 
-  const isTech =
-    isTechIndustry(industry) ||
-    heroProduct?.category === 'tech' ||
-    heroProduct?.category === 'saas' ||
-    heroProduct?.category === 'gaas' ||
-    Boolean(heroFunnel?.productType?.toLowerCase().includes('software'));
+  const isTech = false;
 
   const activeStage = useMemo(() => {
     if (!heroFunnel || !heroFunnel.stages || heroFunnel.stages.length === 0) return null;
@@ -157,6 +153,14 @@ export const Overview: React.FC<OverviewProps> = ({
     navigator.clipboard.writeText(activeStage.sampleScriptOrCopy);
     setCopiedScript(true);
     setTimeout(() => setCopiedScript(false), 2000);
+    api.recordLearningFeedback({
+      signal_type: 'copied',
+      product_name: heroProduct?.name,
+      channel: 'tiktok',
+      funnel_stage: activeFunnelTier,
+      hook_text: activeStage.headlineHook,
+      offer_text: activeStage.leadMagnetOrOffer,
+    }).catch(() => {});
   };
 
   const todayFormatted = new Date().toLocaleDateString('en-US', {

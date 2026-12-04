@@ -238,7 +238,7 @@ export function SignupPage() {
               <label className="block text-xs font-bold text-brand-ink mb-1 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <Briefcase size={13} className="text-brand-green" />
-                  <span>Business Industry / Category *</span>
+                  <span>E-Commerce Store Niche *</span>
                 </span>
                 <span className="text-[10px] text-brand-muted font-normal">Auto-configures channels & AI strategy</span>
               </label>
@@ -253,25 +253,7 @@ export function SignupPage() {
                     {ind.icon} {ind.label}
                   </option>
                 ))}
-                <option value={OTHER_INDUSTRY_OPTION}>➕ Other (Specify Custom Industry...)</option>
               </select>
-
-              {selectedIndustry === OTHER_INDUSTRY_OPTION && (
-                <div className="mt-2.5 p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl">
-                  <label className="block text-[11px] font-bold text-brand-ink mb-1">
-                    Specify Your Custom Industry / Business Branch *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customIndustry}
-                    onChange={(e) => setCustomIndustry(e.target.value)}
-                    placeholder="e.g. Solar Energy, Car Detailing, Law Firm, Interior Design, Gym..."
-                    className="border border-emerald-300 rounded-lg px-3.5 py-2.5 w-full text-xs focus:outline-none focus:ring-2 focus:ring-brand-green/30 focus:border-brand-green bg-white text-brand-ink"
-                    disabled={loading}
-                  />
-                </div>
-              )}
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-2">
                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mr-1">
