@@ -384,14 +384,30 @@ class GeminiService:
             if m:
                 offer = m.group(1).strip()
 
+        combined_context = " ".join([
+            product_name or "",
+            product_description or "",
+            " ".join(features),
+            " ".join(pains),
+            custom_instructions or "",
+        ]).lower()
+
+        is_saas = any(k in combined_context for k in [
+            "saas", "software", "app", "gaas", "platform", "dashboard", "cloud",
+            "api", "automation", "analytics", "crm", "erp", "portal", "extension",
+            "plugin", "web app", "mobile app", "ai tool", "tech / saas", "ai & tech",
+        ])
+
         name_lower = product_name.lower()
-        if any(k in name_lower for k in ["hair", "dryer", "brush", "curler", "straightener", "shampoo", "blowout"]):
+        if is_saas:
+            category = "saas"
+        elif any(k in name_lower for k in ["hair", "dryer", "brush", "curler", "straightener", "shampoo", "blowout"]):
             category = "hair"
         elif any(k in name_lower for k in ["skin", "serum", "cream", "face", "glow", "acne", "cleanser", "lotion", "fuzz", "derma", "moisturizer"]):
             category = "skincare"
-        elif any(k in name_lower for k in ["earbud", "headphone", "watch", "charger", "speaker", "cable", "tech", "smart", "phone", "gadget", "power"]):
+        elif any(k in name_lower for k in ["earbud", "headphone", "watch", "charger", "speaker", "cable", "smart", "phone", "gadget", "power"]):
             category = "electronics"
-        elif any(k in name_lower for k in ["shoe", "sneaker", "heel", "wallet", "bag", "backpack", "jacket", "shirt", "dress", "watch", "leather", "belt"]):
+        elif any(k in name_lower for k in ["shoe", "sneaker", "heel", "wallet", "bag", "backpack", "jacket", "shirt", "dress", "leather", "belt"]):
             category = "fashion"
         elif any(k in name_lower for k in ["kitchen", "knife", "chopper", "blender", "bottle", "cleaner", "mop", "lamp", "organizer", "cook"]):
             category = "home"
@@ -402,7 +418,44 @@ class GeminiService:
 
         if format_type in ("script", "short_video_script") or channel == "tiktok":
             if is_urdu:
-                if category == "hair":
+                if category == "saas":
+                    angles = [
+                        (
+                            f"Stop struggling with {pain_1}! Watch how {product_name} fixes this in 30 seconds.",
+                            f"[HOOK - 0:00 to 0:03]\n"
+                            f"Visual: Screen-share or founder/operator reacting to {pain_1} in daily workflow.\n"
+                            f"Voiceover (Roman Urdu): \"Agar aap bhi roz roz {pain_1} ki wajah se time aur paisa zaya kar rahe hain, toh yeh 30-second demo zaroor dekhein!\"\n"
+                            f"Voiceover (اردو): \"اگر آپ بھی روز روز اس مسئلے کی وجہ سے وقت اور پیسہ ضائع کر رہے ہیں تو یہ ۳۰ سیکنڈ ڈیمو ضرور دیکھیں!\"\n\n"
+                            f"[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                            f"Visual: Live screen recording of {product_name} showcasing {feat_1} and {feat_2} in real time.\n"
+                            f"Voiceover (Roman Urdu): \"Manual aur purane tareeqon ko chhod dein. {product_name} {feat_1} ke sath aapka kaam seconds mein automate karta hai aur {pain_1} ko khatam karta hai.\"\n"
+                            f"Voiceover (اردو): \"مینوئل اور پرانے طریقوں کو چھوڑیں۔ {product_name} آپ کا کام سیکنڈز میں آٹومیٹ کرتا ہے۔\"\n\n"
+                            f"[CALL TO ACTION - 0:10 to 0:15]\n"
+                            f"Visual: Clean app dashboard / mobile screen showing instant results with {offer} banner.\n"
+                            f"Voiceover (Roman Urdu): \"Abhi link par click karke apna free trial start karein aur launch offer mein {offer} hasil karein!\"\n"
+                            f"Voiceover (اردو): \"ابھی لنک پر کلک کرکے اپنا فری ٹرائل شروع کریں اور لانچ آفر میں {offer} حاصل کریں!\"",
+                            f"Start Free Trial & Claim {offer}",
+                            f"#{product_name.replace(' ', '')} #SaaS #Automation #BusinessTools #TechPK"
+                        ),
+                        (
+                            f"Jab client ya team bole 'abhi report chahiye' aur manual kaam mein ghante lagte hain!",
+                            f"[HOOK - 0:00 to 0:03]\n"
+                            f"Visual: Overwhelmed desk setup with messy spreadsheets vs. clean {product_name} interface.\n"
+                            f"Voiceover (Roman Urdu): \"Har business owner ka sabse bara masla: '{pain_1}' — lekin ab iska smart software solution aa gaya hai!\"\n"
+                            f"Voiceover (اردو): \"ہر بزنس اونر کا سب سے بڑا مسئلہ، لیکن اب اس کا سمارٹ سافٹ ویئر حل آ گیا ہے!\"\n\n"
+                            f"[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                            f"Visual: Step-by-step screen walkthrough of {product_name} executing {feat_1}.\n"
+                            f"Voiceover (Roman Urdu): \"Sirf {feat_1} open karein aur dekhein kaise {product_name} bina kisi error ke seconds mein result deta hai.\"\n"
+                            f"Voiceover (اردو): \"صرف چند کلکس میں دیکھیں کیسے {product_name} بغیر کسی غلطی کے رزلٹ دیتا ہے۔\"\n\n"
+                            f"[CALL TO ACTION - 0:10 to 0:15]\n"
+                            f"Visual: App sign-up screen with {offer} badge.\n"
+                            f"Voiceover (Roman Urdu): \"Bio mein diye gaye link se aaj hi sign up karein aur {offer} ke sath workspace launch karein!\"\n"
+                            f"Voiceover (اردو): \"بائیو میں دیے گئے لنک سے آج ہی سائن اپ کریں اور خصوصی ڈسکاؤنٹ پائیں!\"",
+                            f"Sign Up Now & Claim {offer}",
+                            f"#{product_name.replace(' ', '')} #Productivity #SaaSTools #SmartBusiness"
+                        ),
+                    ]
+                elif category == "hair":
                     angles = [
                         (
                             f"Frizzy aur unmanageable baalon se tang aa chuke hain? Pehle yeh 30-second hack dekhein!",
@@ -516,6 +569,23 @@ class GeminiService:
                 sel = angles[angle % len(angles)]
                 return {"hook": sel[0], "caption": sel[1], "call_to_action": sel[2], "hashtags": sel[3]}
             else:  # International English
+                if is_saas:
+                    return {
+                        "hook": f"Still wasting hours on {pain_1}? Watch how {product_name} automates it in 30 seconds.",
+                        "caption": (
+                            f"[HOOK - 0:00 to 0:03]\n"
+                            f"Visual: Screen-share showing the daily workflow bottleneck with {pain_1}.\n"
+                            f"Voiceover: \"Tired of {pain_1}? Here is how smart teams fix it in seconds.\"\n\n"
+                            f"[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                            f"Visual: Live product walkthrough of {product_name} demonstrating {feat_1} and {feat_2}.\n"
+                            f"Voiceover: \"{product_name} eliminates {pain_1} automatically. With {feat_1} and {feat_2}, you save hours every week with zero manual errors.\"\n\n"
+                            f"[CALL TO ACTION - 0:10 to 0:15]\n"
+                            f"Visual: Clean dashboard results screen with {offer} callout.\n"
+                            f"Voiceover: \"Tap the link below to start your free trial and claim {offer} today!\""
+                        ),
+                        "call_to_action": f"Start Free Trial & Claim {offer}",
+                        "hashtags": f"#{product_name.replace(' ', '')} #SaaS #WorkflowAutomation #Productivity"
+                    }
                 return {
                     "hook": f"Still dealing with {pain_1}? Stop and watch this.",
                     "caption": (
@@ -579,15 +649,16 @@ class GeminiService:
                 "hashtags": f"#{product_name.replace(' ', '')} #YouTubeShorts #Walkthrough #Review"
             }
         elif format_type == "paid":
+            fulfillment_line = "✅ Instant Cloud Setup & Live Onboarding" if is_saas else "✅ Fast Tracked Fulfillment"
             return {
                 "hook": f"Stop struggling with {pain_1}. The {product_name} is here.",
                 "caption": (
                     f"Tired of dealing with {pain_1}?\n\n"
-                    f"Upgrade your daily routine with the **{product_name}**.\n\n"
-                    f"✅ Built with {feat_1}\n✅ Delivers {feat_2}\n✅ Fast Tracked Fulfillment\n\n"
-                    f"🏷️ Limited Time Launch Promo: **{offer}**\n\nClick below to claim yours today!"
+                    f"Upgrade your daily workflow with **{product_name}**.\n\n"
+                    f"✅ Built with {feat_1}\n✅ Delivers {feat_2}\n{fulfillment_line}\n\n"
+                    f"🏷️ Limited Time Launch Promo: **{offer}**\n\nClick below to get started today!"
                 ),
-                "call_to_action": f"Claim {offer} Now",
+                "call_to_action": f"Start Free Trial · {offer}" if is_saas else f"Claim {offer} Now",
                 "hashtags": f"#{product_name.replace(' ', '')} #DirectResponse #SpecialOffer"
             }
         elif format_type == "email":
@@ -604,12 +675,17 @@ class GeminiService:
                 "hashtags": ""
             }
         elif format_type == "whatsapp":
+            availability_line = (
+                f"Our latest early-access launch offer featuring {feat_1} is now live!"
+                if is_saas
+                else f"Due to high demand, our latest batch featuring {feat_1} is going fast!"
+            )
             return {
                 "hook": f"✨ VIP Update: {product_name} is now available!",
                 "caption": (
                     f"Hi! Quick VIP update on **{product_name}**.\n\n"
-                    f"Due to high demand, our latest batch/slot featuring {feat_1} is going fast!\n\n"
-                    f"🎁 VIP Offer: **{offer}**.\n\nReply to this message with **YES** to reserve yours now!"
+                    f"{availability_line}\n\n"
+                    f"🎁 VIP Offer: **{offer}**.\n\nReply to this message with **YES** to claim yours now!"
                 ),
                 "call_to_action": "Reply YES on WhatsApp with 1 Click",
                 "hashtags": ""
@@ -660,6 +736,7 @@ class GeminiService:
             "Write production-ready, highly engaging, conversion-optimized marketing copy tailored to the business industry and channel. "
             "IMPORTANT: Strictly speak about the specific product/service/SaaS plan given in the prompt, its real features, and the problems it solves. "
             "Do NOT confuse it with unrelated offerings. "
+            "CRITICAL INDUSTRY RULE: If the offering is a SaaS, software, mobile app, AI tool, or digital service (GaaS), NEVER use physical e-commerce concepts such as 'stock khatam ho raha hai', 'limited stock', 'Cash on Delivery', 'parcel unboxing', or 'holding the product with a delivery badge'. Use software screen recordings, live app demos, free trials, and sign-up CTAs instead. "
             f"TARGET MARKET & LANGUAGE CONTEXT: Target Country is {country}, Spoken Language is {lang}. "
             "FOR VIDEO SCRIPTS (TikTok / Reels / YouTube / Shorts): All spoken Voiceover lines and the opening Hook MUST be written in the target country's natural colloquial language (e.g. for Pakistan, write conversational Spoken Roman Urdu so creators can read it fluently on camera, along with native Urdu script). Visual directions, scene timings, and camera cues remain in English. "
             "Output pure JSON with exactly 4 keys: 'hook', 'caption', 'call_to_action', 'hashtags'."
