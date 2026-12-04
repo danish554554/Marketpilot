@@ -1112,8 +1112,60 @@ Provide output matching JSON structure:
         is_urdu = "pakistan" in target_country.lower() or target_language.lower() == "urdu"
         price_display = f"Rs. {int(price):,}" if price and is_urdu else (f"${price}" if price else "Special Launch Price")
 
+        feat_1 = product_features[0] if product_features else "automated workflow & smart dashboard"
+        pain_1 = product_pain_points[0] if product_pain_points else "manual operational friction"
+
+        is_saas = (
+            (category or "").lower() in ("tech", "saas", "gaas", "ai", "software", "app")
+            or any(t in (industry or "").lower() for t in ["saas", "tech", "software", "ai", "gaas"])
+            or bool(re.search(r"\b(saas|software|app|gaas|web app|mobile app|platform|dashboard|api|crm|erp|automation|analytics|cloud|plugin|extension|portal|ai tool)\b", combined))
+        )
+
+        # 0. SaaS, Software, Mobile App & AI Products (MUST run before physical e-commerce niches)
+        if is_saas:
+            hook_style = "Screen-Share Workflow Frustration & 30-Second Fix Hook"
+            video_format = "Before/After Manual Headache vs 1-Click Automated Software Demo"
+            objection = "Kiya isko setup aur use karna mushkil hai? Aur ROI kitni jaldi milta hai?"
+            proof = f"Live screen walkthrough showing {feat_1} eliminating {pain_1} in under 60 seconds"
+            trend_sig = "AI workflow automation & digital business tools (+140% Search Interest)"
+            hashtags = [f"#{product_name.replace(' ', '')}", "#SaaS", "#Automation", "#BusinessTools", "#TechPK"]
+
+            tofu_script = (
+                "[HOOK - 0:00 to 0:03]\n"
+                f"Visual: Founder/operator screen-share showing the daily frustration of {pain_1}.\n"
+                f"Voiceover (Roman Urdu): \"Agar aap bhi roz roz {pain_1} ki wajah se time aur paisa zaya kar rahe hain, toh yeh 30-second demo pehle dekhein!\"\n\n"
+                "[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                f"Visual: Live screen recording of {product_name} executing {feat_1} smoothly.\n"
+                f"Voiceover (Roman Urdu): \"Manual tareeqon ko chhod dein — {product_name} {feat_1} ke sath seconds mein accurate result deta hai bina kisi ghalti ke!\"\n\n"
+                "[CALL TO ACTION - 0:10 to 0:15]\n"
+                "Visual: Clean app dashboard with 'Start Free Trial' button.\n"
+                f"Voiceover (Roman Urdu): \"Profile link open karein aur aaj hi {product_name} ka free demo check karein!\""
+            )
+            mofu_script = (
+                "[OBJECTION HOOK - 0:00 to 0:04]\n"
+                f"Visual: Comment on screen: 'Kiya {product_name} use karna mushkil hai?'\n"
+                f"Voiceover (Roman Urdu): \"Log puchte hain ke kiya {product_name} setup karna mushkil hai? Bilkul nahi — 2 minute ka live walkthrough dekhein!\"\n\n"
+                "[LIVE WALKTHROUGH - 0:04 to 0:10]\n"
+                f"Visual: Screen recording showing 1-click {feat_1}.\n"
+                f"Voiceover (Roman Urdu): \"Step 1: Account open karein. Step 2: {feat_1} activate karein. Aur bas — {pain_1} ka tension hamesha ke liye khatam!\"\n\n"
+                "[CALL TO ACTION - 0:10 to 0:15]\n"
+                "Visual: 'Start 14-Day Free Trial' screen.\n"
+                "Voiceover (Roman Urdu): \"Abhi link se 14-day free trial start karein — koi credit card required nahi!\""
+            )
+            bofu_script = (
+                "[ROI PROOF HOOK - 0:00 to 0:03]\n"
+                f"Visual: Live analytics dashboard showing saved money and hours from preventing {pain_1}.\n"
+                f"Voiceover (Roman Urdu): \"Proof dekhna chahte hain? Dekhein kaise active users ne {product_name} ke zariye {pain_1} se hone wala nuksan 90% tak kam kiya!\"\n\n"
+                "[VALUE BREAKDOWN - 0:03 to 0:10]\n"
+                f"Visual: Highlighting {feat_1} and {price_display} monthly plan.\n"
+                f"Voiceover (Roman Urdu): \"{pain_1} ki wajah se har mahine hazaron rupay zaya hote hain — jabke {product_name} sirf {price_display} mein poora system secure karta hai!\"\n\n"
+                "[CLOSING CTA - 0:10 to 0:15]\n"
+                "Visual: Checkout / Launch Offer screen.\n"
+                "Voiceover (Roman Urdu): \"Abhi link par click karke apna plan activate karein aur 20% launch discount hasil karein!\""
+            )
+
         # 1. Kitchen & Cooking Appliances (e.g. Electric Stove, Hot Plate, Air Fryer, Chopper)
-        if any(w in combined for w in ["stove", "hot plate", "cook", "burner", "kitchen", "kettle", "fryer", "oven", "chopper"]):
+        elif any(w in combined for w in ["stove", "hot plate", "cook", "burner", "kitchen", "kettle", "fryer", "oven", "chopper"]):
             hook_style = "3-Second Crisis Split-Screen (Gas Load-Shedding vs Instant Electric)"
             video_format = "Time-lapse boiling & roti test on TikTok / Reels"
             objection = "Does this consume too much electricity and increase my power bill?"
@@ -1159,7 +1211,7 @@ Provide output matching JSON structure:
             )
 
         # 2. Health & Wellness (e.g. Back Stretcher, Massager, Posture Corrector)
-        elif any(w in combined for w in ["back", "spine", "stretcher", "massager", "posture", "pain", "neck", "lumbar"]):
+        elif any(w in combined for w in ["back stretcher", "back pain", "spine", "stretcher", "massager", "posture", "lumbar", "sciatica", "neck pain"]):
             hook_style = "Relatable Morning Stiffness / Desk Worker Pain Hook"
             video_format = "Live 10-second spinal decompression audible pop & posture check"
             objection = "Can this actually relieve chronic lower back pain or does it hurt?"
