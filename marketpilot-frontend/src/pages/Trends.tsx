@@ -118,7 +118,7 @@ export const Trends: React.FC<TrendsProps> = ({ trends, setTrends, onNavigate })
           {/* Platform filter */}
           <div className="flex items-center gap-1.5 bg-white border border-brand-line p-1 rounded-xl shadow-sm text-xs font-bold">
             <Filter size={13} className="text-slate-400 ml-2" />
-            {['all', 'tiktok', 'google_trends', 'instagram', 'general'].map((p) => (
+            {['all', 'tiktok', 'instagram', 'facebook', 'google_trends', 'general'].map((p) => (
               <button
                 key={p}
                 onClick={() => {
@@ -305,7 +305,7 @@ export const Trends: React.FC<TrendsProps> = ({ trends, setTrends, onNavigate })
                   }`}
                 >
                   <i className="not-italic w-8 h-8 rounded-lg bg-emerald-100 text-brand-green grid place-items-center font-extrabold text-sm shrink-0">
-                    {t.platform === 'tiktok' ? '↗' : t.platform === 'google_trends' ? '🔍' : t.platform === 'instagram' ? '#' : '⌁'}
+                    {t.platform === 'tiktok' ? '↗' : t.platform === 'google_trends' ? '🔍' : t.platform === 'instagram' ? '📸' : t.platform === 'facebook' ? '📘' : '⌁'}
                   </i>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
