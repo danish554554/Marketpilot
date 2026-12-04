@@ -168,17 +168,34 @@ def register(payload: RegisterRequest, request: Request) -> AuthResponse:
                         pass
 
                     otp_code = _generate_otp(email_clean, existing_user_id)
-                    action_link = None
+                    supa_resent = False
                     try:
-                        link_res = service_client.auth.admin.generate_link({
-                            "type": "magiclink",
+                        get_anon_client().auth.resend({
+                            "type": "signup",
                             "email": email_clean,
-                            "options": {"redirect_to": frontend_base}
+                            "options": {"email_redirect_to": frontend_base},
                         })
-                        if link_res and link_res.properties:
-                            action_link = link_res.properties.action_link
-                    except Exception:
-                        pass
+                        supa_resent = True
+                    except Exception as resend_err:
+                        print(f"Notice: Supabase auth.resend on re-register: {resend_err}")
+
+                    action_link = None
+                    if not supa_resent:
+                        try:
+                            link_res = service_client.auth.admin.generate_link({
+                                "type": "magiclink",
+                                "email": email_clean,
+                                "options": {"redirect_to": frontend_base}
+                            })
+                            if link_res and link_res.properties:
+                                action_link = link_res.properties.action_link
+                                if link_res.properties.email_otp:
+                                    f_otp = str(link_res.properties.email_otp).strip()
+                                    if email_clean in _OTP_CACHE:
+                                        _OTP_CACHE[email_clean].setdefault("valid_tokens", []).append(f_otp)
+                                    _OTP_CACHE[f_otp] = email_clean
+                        except Exception:
+                            pass
 
                     def _resend_unverified_bg():
                         try:
@@ -322,13 +339,16 @@ def register(payload: RegisterRequest, request: Request) -> AuthResponse:
             # Deliver email asynchronously in background thread so HTTP response returns in milliseconds
             def _send_email_background():
                 nonlocal action_link
-                if not action_link:
+                # IMPORTANT: Only call generate_link when sign_up() failed/timed out (used_admin_fallback=True).
+                # Calling generate_link({"type": "signup"}) after sign_up() succeeds overwrites and INVALIDATES
+                # the verification OTP that Supabase GoTrue already emailed to the user!
+                if used_admin_fallback and not action_link:
                     try:
                         fresh_link = service_client.auth.admin.generate_link({
                             "type": "signup",
                             "email": email_clean,
                             "password": payload.password,
-                            "options": {"redirect_to": "https://marketpilot-iota.vercel.app"}
+                            "options": {"redirect_to": frontend_base}
                         })
                         action_link = fresh_link.properties.action_link
                         if fresh_link.properties.email_otp:
@@ -381,6 +401,27 @@ def register(payload: RegisterRequest, request: Request) -> AuthResponse:
         raise _auth_error(exc, "Unable to create account.") from exc
 
 
+def _find_user_by_email(service_client, email_clean: str):
+    """Look up a Supabase auth user by email via profiles first (O(1)), falling back to list_users."""
+    try:
+        prof = service_client.table("profiles").select("id,business_name").eq("email", email_clean).maybe_single().execute()
+        if prof and prof.data and prof.data.get("id"):
+            sb_user = service_client.auth.admin.get_user_by_id(str(prof.data["id"]))
+            if sb_user and sb_user.user:
+                return sb_user.user, prof.data.get("business_name")
+    except Exception:
+        pass
+    try:
+        users = service_client.auth.admin.list_users()
+        matching_user = next((u for u in users if u.email and u.email.lower() == email_clean), None)
+        if matching_user:
+            meta = matching_user.user_metadata or {}
+            return matching_user, meta.get("business_name")
+    except Exception:
+        pass
+    return None, None
+
+
 @router.post("/resend-otp", response_model=MessageResponse)
 def resend_otp(payload: ResendOtpRequest, request: Request) -> MessageResponse:
     email_clean = str(payload.email).strip().lower()
@@ -388,54 +429,83 @@ def resend_otp(payload: ResendOtpRequest, request: Request) -> MessageResponse:
     user_id = None
     biz_name = "MarketPilot AI"
     frontend_base = _get_base_frontend_url(request)
-    try:
-        users = service_client.auth.admin.list_users()
-        matching_user = next((u for u in users if u.email and u.email.lower() == email_clean), None)
-        if matching_user:
-            user_id = str(matching_user.id)
-            meta = matching_user.user_metadata or {}
-            biz_name = meta.get("business_name") or "MarketPilot AI"
-    except Exception:
-        pass
+
+    matching_user, found_biz = _find_user_by_email(service_client, email_clean)
+    if matching_user:
+        user_id = str(matching_user.id)
+        meta = matching_user.user_metadata or {}
+        biz_name = found_biz or meta.get("business_name") or "MarketPilot AI"
 
     otp_code = _generate_otp(email_clean, user_id)
 
-    # Generate fresh official Supabase verification link
-    action_link = None
+    # 1. Trigger Supabase's native signup resend first so GoTrue dispatches a fresh OTP email
+    # without invalidating it via generate_link.
+    supa_resent = False
     try:
-        link_res = service_client.auth.admin.generate_link({
-            "type": "magiclink",
+        get_anon_client().auth.resend({
+            "type": "signup",
             "email": email_clean,
-            "options": {"redirect_to": frontend_base}
+            "options": {"email_redirect_to": frontend_base},
         })
-        if link_res and link_res.properties:
-            action_link = link_res.properties.action_link
-            if link_res.properties.email_otp:
-                f_otp = str(link_res.properties.email_otp).strip()
-                if email_clean in _OTP_CACHE:
-                    _OTP_CACHE[email_clean].setdefault("valid_tokens", []).append(f_otp)
-                _OTP_CACHE[f_otp] = email_clean
-    except Exception as e:
-        print(f"Notice: Admin generate_link on resend: {e}")
+        supa_resent = True
+    except Exception as resend_err:
+        print(f"Notice: Supabase auth.resend failed ({resend_err}), falling back to admin link + SMTP")
 
-    # Dispatch ONE comprehensive email with both OTP code and auto-confirm button
-    def _send_resend_email():
+    action_link = None
+    if not supa_resent:
+        try:
+            link_res = service_client.auth.admin.generate_link({
+                "type": "magiclink",
+                "email": email_clean,
+                "options": {"redirect_to": frontend_base}
+            })
+            if link_res and link_res.properties:
+                action_link = link_res.properties.action_link
+                if link_res.properties.email_otp:
+                    f_otp = str(link_res.properties.email_otp).strip()
+                    if email_clean in _OTP_CACHE:
+                        _OTP_CACHE[email_clean].setdefault("valid_tokens", []).append(f_otp)
+                    _OTP_CACHE[f_otp] = email_clean
+        except Exception as e:
+            print(f"Notice: Admin generate_link on resend: {e}")
+
+    # 2. If Supabase resend succeeded, dispatch our custom SMTP email in background as backup.
+    # If Supabase resend failed, run SMTP synchronously so we only report success if an email actually went out.
+    if supa_resent:
+        def _send_resend_email():
+            try:
+                from app.services.email_service import send_verification_email
+                send_verification_email(
+                    to_email=email_clean,
+                    otp_code=otp_code,
+                    business_name=biz_name,
+                    action_link=None,
+                )
+            except Exception as email_err:
+                print(f"Notice: Direct email delivery on resend: {email_err}")
+
+        threading.Thread(target=_send_resend_email, daemon=True).start()
+    else:
+        smtp_sent = False
         try:
             from app.services.email_service import send_verification_email
-            send_verification_email(
+            smtp_sent = send_verification_email(
                 to_email=email_clean,
                 otp_code=otp_code,
                 business_name=biz_name,
                 action_link=action_link,
             )
-            print(f"Resend OTP {otp_code} dispatched to {email_clean} via Gmail SMTP")
         except Exception as email_err:
             print(f"Notice: Direct email delivery on resend: {email_err}")
 
-    threading.Thread(target=_send_resend_email, daemon=True).start()
+        if not smtp_sent:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Verification email could not be resent right now (rate limit or SMTP block). Please wait 60 seconds and try again.",
+            )
 
     return MessageResponse(
-        message=f"A fresh verification code was sent to {payload.email}. Please check your Gmail inbox.",
+        message=f"A fresh verification code was sent to {payload.email}. Please check your Gmail inbox (and Spam folder).",
         verification_code=None,
     )
 
@@ -472,8 +542,7 @@ def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
     # 2. Check Supabase user_metadata if not validated via cache
     if not is_valid:
         try:
-            users = service_client.auth.admin.list_users()
-            matching_user = next((u for u in users if u.email and u.email.lower() == email_clean), None)
+            matching_user, _ = _find_user_by_email(service_client, email_clean)
             if matching_user:
                 meta = matching_user.user_metadata or {}
                 if meta.get("verification_otp") == token:
@@ -489,7 +558,7 @@ def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
 
     # 3. Fallback check via Supabase GoTrue verify_otp
     if not is_valid:
-        for v_type in ["magiclink", "signup", "email"]:
+        for v_type in ["signup", "email", "magiclink"]:
             try:
                 supa_res = get_anon_client().auth.verify_otp({
                     "email": email_clean,
@@ -499,6 +568,17 @@ def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
                 if supa_res.user is not None:
                     is_valid = True
                     user_id = str(supa_res.user.id)
+                    def _mark_verified_async(uid=user_id):
+                        try:
+                            service_client.auth.admin.update_user_by_id(uid, {
+                                "email_confirm": True,
+                                "user_metadata": {"is_verified": True, "verification_otp": None},
+                            })
+                        except Exception:
+                            pass
+                    threading.Thread(target=_mark_verified_async, daemon=True).start()
+                    if email_clean in _OTP_CACHE:
+                        del _OTP_CACHE[email_clean]
                     if supa_res.session:
                         profile = _profile_for(supa_res.user.id, fallback_email=email_clean, fallback_meta=supa_res.user.user_metadata)
                         session = AuthSession(
