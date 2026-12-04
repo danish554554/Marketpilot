@@ -123,7 +123,6 @@ export const Overview: React.FC<OverviewProps> = ({
   };
 
   const heroProduct = products[activeProductIdx] || products[0];
-  const isTech = isTechIndustry(industry) || heroProduct?.category === 'tech' || heroProduct?.category === 'saas' || heroProduct?.category === 'gaas';
   const isUrduMarket = targetCountry?.toLowerCase() === 'pakistan';
 
   const [copiedScript, setCopiedScript] = useState(false);
@@ -137,6 +136,13 @@ export const Overview: React.FC<OverviewProps> = ({
       isUrduMarket ? 'Urdu' : 'English'
     );
   }, [heroProduct, industry, targetCountry, isUrduMarket]);
+
+  const isTech =
+    isTechIndustry(industry) ||
+    heroProduct?.category === 'tech' ||
+    heroProduct?.category === 'saas' ||
+    heroProduct?.category === 'gaas' ||
+    Boolean(heroFunnel?.productType?.toLowerCase().includes('software'));
 
   const activeStage = useMemo(() => {
     if (!heroFunnel || !heroFunnel.stages || heroFunnel.stages.length === 0) return null;
@@ -569,10 +575,10 @@ export const Overview: React.FC<OverviewProps> = ({
                       <span className="text-[9px] text-slate-400 font-bold">1/day</span>
                     </div>
                     <strong className="text-xs font-bold text-brand-ink block truncate">
-                      📦 Trust & Proof of Delivery
+                      {isTech ? '📊 ROI Proof & Free Trial' : '📦 Trust & Proof of Delivery'}
                     </strong>
                     <span className="text-[10px] text-slate-500 block truncate">
-                      Unboxing, warranty & COD close
+                      {isTech ? 'Case studies, live demo & checkout' : 'Unboxing, warranty & COD close'}
                     </span>
                   </button>
                 </div>
@@ -686,7 +692,15 @@ export const Overview: React.FC<OverviewProps> = ({
               <div className="bg-emerald-50/60 border border-emerald-200/70 rounded-xl p-3 flex items-start gap-2.5 text-[11px] text-emerald-950">
                 <Sparkles size={14} className="text-brand-green shrink-0 mt-0.5" />
                 <div className="leading-relaxed">
-                  <strong>Why this 3-tier formula works:</strong> Relying on 1 boring product ad burns budget. High-performing stores publish <strong>5–6 short videos a day</strong>: 2 Relatable Hooks (drive profile visits), 3 Direct Solution Demos (present the offer), and 1 Social Proof / Unboxing video (closes sales).
+                  {isTech ? (
+                    <>
+                      <strong>Why this 3-tier formula works:</strong> Relying on 1 generic software ad burns budget. High-performing SaaS teams publish <strong>5–6 short videos a day</strong>: 2 Workflow Problem Hooks (drive profile discovery), 3 Live Screen Demos (drive free trials), and 1 ROI / Case Study video (converts paid plans).
+                    </>
+                  ) : (
+                    <>
+                      <strong>Why this 3-tier formula works:</strong> Relying on 1 boring product ad burns budget. High-performing stores publish <strong>5–6 short videos a day</strong>: 2 Relatable Hooks (drive profile visits), 3 Direct Solution Demos (present the offer), and 1 Social Proof / Unboxing video (closes sales).
+                    </>
+                  )}
                 </div>
               </div>
             </div>

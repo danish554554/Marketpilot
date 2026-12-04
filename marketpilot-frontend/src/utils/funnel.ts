@@ -56,11 +56,20 @@ export function generateProductMarketingFunnel(
 ): ProductMarketingFunnel {
   const prodName = product.name?.trim() || 'Hero Product';
   const desc = product.description?.trim() || '';
+  const combined = `${prodName} ${desc} ${(product.features || []).join(' ')} ${(product.pain_points || []).join(' ')}`.toLowerCase();
+
+  const hasTechSignal = /\b(saas|software|app|gaas|web app|mobile app|platform|dashboard|api|crm|erp|automation|analytics|cloud|plugin|extension|portal|ai tool)\b/i.test(
+    combined
+  );
+
   const isTech =
     isTechIndustry(industryName) ||
     product.category === 'tech' ||
     product.category === 'saas' ||
-    product.category === 'gaas';
+    product.category === 'gaas' ||
+    product.category === 'ai' ||
+    product.category === 'software' ||
+    hasTechSignal;
 
   const isUrdu =
     targetCountry?.toLowerCase().includes('pakistan') ||
@@ -71,7 +80,9 @@ export function generateProductMarketingFunnel(
     ? (priceVal.startsWith('Rs') ? priceVal : `Rs. ${Number(priceVal).toLocaleString()}`)
     : (priceVal.startsWith('$') ? priceVal : `$${priceVal}`);
 
-  const combined = `${prodName} ${desc} ${(product.features || []).join(' ')} ${(product.pain_points || []).join(' ')}`.toLowerCase();
+  const feat1 = product.features?.[0]?.trim() || 'automated workflow & smart dashboard';
+  const feat2 = product.features?.[1]?.trim() || 'real-time analytics & instant setup';
+  const pain1 = product.pain_points?.[0]?.trim() || 'manual operational friction & wasted hours';
 
   // 1. Kitchen & Cooking Appliances (e.g. Electric Stove, Hot Plate, Air Fryer, Chopper)
   if (
@@ -169,14 +180,15 @@ export function generateProductMarketingFunnel(
   // 2. Health & Wellness (e.g. Back Stretcher, Lumbar Massager, Posture Corrector)
   if (
     !isTech &&
-    (combined.includes('back') ||
+    (combined.includes('back stretcher') ||
+      combined.includes('back pain') ||
       combined.includes('stretcher') ||
       combined.includes('spine') ||
       combined.includes('massag') ||
       combined.includes('posture') ||
       combined.includes('lumbar') ||
-      combined.includes('neck') ||
-      combined.includes('pain'))
+      combined.includes('sciatica') ||
+      combined.includes('neck pain'))
   ) {
     const research: CompetitorResearchInsight = {
       market_platform: `TikTok Creative Center, Reels & Meta Ad Library (${targetCountry})`,
@@ -476,40 +488,52 @@ export function generateProductMarketingFunnel(
           badgeColor: '#0A66C2',
           channels: ['reels_tiktok', 'linkedin_post', 'youtube_video', 'fb_post'],
           objective: 'Trigger curiosity and attention by highlighting the cost of manual friction.',
-          headlineHook: `Still dealing with manual friction? Here is how smart operators fixed it in 60 seconds.`,
-          contentAngle: `Relatable problem dramatization. Contrast the painful, chaotic old way with ${prodName}'s seamless automated workflow.`,
-          leadMagnetOrOffer: 'Free 60-Second Interactive Demo / Problem Checklist',
+          headlineHook: isUrdu
+            ? `Roz roz ${pain1} se pareshan hain? Dekhein kaise ${prodName} 30 seconds mein fix karta hai!`
+            : `Still losing time and money to ${pain1}? Here is how smart teams fix it in 30 seconds.`,
+          contentAngle: `Screen-share problem dramatization: contrast the costly headache of "${pain1}" with ${prodName}'s automated "${feat1}" workflow.`,
+          leadMagnetOrOffer: 'Free 60-Second Live App Demo / 14-Day Free Trial',
           callToAction: 'Watch 45s Walkthrough ➔',
           kpi: 'Video Views (>25k), Hook Retention (>40%), Profile Clicks (>3.5%)',
-          sampleScriptOrCopy: `🚨 OPERATORS & FOUNDERS: If you are spending hours every week on repetitive manual tasks, you are wasting budget and time.\n\nWatch how ${prodName} solves this in seconds: launch the workspace, activate automated sync, and let the system handle the heavy lifting automatically.\n\nLink in bio to test it for your business today!`,
+          sampleScriptOrCopy: isUrdu
+            ? `[HOOK - 0:00 to 0:03]\nVisual: Founder/operator screen-share showing the daily frustration of ${pain1}.\nVoiceover (Roman Urdu): "Agar aap bhi roz roz ${pain1} ki wajah se time aur paisa zaya kar rahe hain, toh yeh 30-second demo pehle dekhein!"\n\n[DEMO & BENEFIT - 0:03 to 0:10]\nVisual: Live screen recording of ${prodName} executing ${feat1} smoothly.\nVoiceover (Roman Urdu): "Manual tareeqon ko chhod dein — ${prodName} ${feat1} ke sath seconds mein accurate result deta hai bina kisi ghalti ke!"\n\n[CALL TO ACTION - 0:10 to 0:15]\nVisual: Clean app dashboard with "Start Free Trial" button.\nVoiceover (Roman Urdu): "Profile link open karein aur aaj hi ${prodName} ka free demo check karein!"`
+            : `[HOOK - 0:00 to 0:03]\nVisual: Screen recording showing the daily workflow bottleneck of ${pain1}.\nVoiceover: "Still losing hours every week to ${pain1}? Watch how ${prodName} eliminates it in 30 seconds."\n\n[DEMO & BENEFIT - 0:03 to 0:10]\nVisual: Live walkthrough of ${prodName} demonstrating ${feat1} and ${feat2}.\nVoiceover: "Just launch ${prodName}, run ${feat1}, and let the software automate the entire process automatically."\n\n[CALL TO ACTION - 0:10 to 0:15]\nVisual: Clean dashboard result screen with bio link arrow.\nVoiceover: "Tap the link in bio to test ${prodName} free for your business today!"`,
         },
         {
           stageId: 'MOFU',
-          stageName: 'Middle of Funnel (MOFU) — Free Trial & Activation',
+          stageName: 'Middle of Funnel (MOFU) — Live Walkthrough & Free Trial',
           badgeLabel: 'Lead Capture & Demo',
           badgeColor: '#833AB4',
           channels: ['youtube_video', 'email_newsletter', 'whatsapp_broadcast'],
-          objective: 'Deliver the "Aha!" moment with zero upfront risk or friction.',
-          headlineHook: `Experience ${prodName} free — no credit card needed.`,
-          contentAngle: `Step-by-step product walkthrough demonstrating live setup under 3 minutes.`,
-          leadMagnetOrOffer: '14-Day Full-Access Free Trial + Onboarding Concierge',
-          callToAction: 'Start Free 14-Day Trial in 30 Seconds ➔',
+          objective: `Prove how ${feat1} solves "${pain1}" with zero setup friction.`,
+          headlineHook: isUrdu
+            ? `Live Demo: Dekhein kaise ${prodName} (${feat1}) ke zariye ${pain1} ko 100% khatam karta hai!`
+            : `Experience ${prodName} (${feat1}) free — setup in under 3 minutes.`,
+          contentAngle: `Step-by-step live screen walkthrough demonstrating ${feat1} and ${feat2} solving ${pain1}.`,
+          leadMagnetOrOffer: '14-Day Full-Access Free Trial (No Credit Card)',
+          callToAction: 'Start Free 14-Day Trial ➔',
           kpi: 'Trial Signups (>18%), Account Activation Rate (>50%)',
-          sampleScriptOrCopy: `Want to see how easy it is to streamline your workflow with ${prodName}?\n\n1. Sign up in 30 seconds (no credit card required).\n2. Connect your workspace and launch.\n3. Experience instant automation and real-time clarity.\n\nClaim your 14-day free trial right now!`,
+          sampleScriptOrCopy: isUrdu
+            ? `[OBJECTION HOOK - 0:00 to 0:04]\nVisual: Comment on screen: "Kiya isko chalana mushkil hai ya team ko train karna parega?"\nVoiceover (Roman Urdu): "Log puchte hain ke kiya ${prodName} use karna mushkil hai? Bilkul nahi — 2 minute ka setup dekhein!"\n\n[LIVE WALKTHROUGH - 0:04 to 0:10]\nVisual: Screen recording showing 1-click ${feat1} and ${feat2}.\nVoiceover (Roman Urdu): "Step 1: Account open karein. Step 2: ${feat1} activate karein. Aur bas — ${pain1} ka tension hamesha ke liye khatam!"\n\n[CALL TO ACTION - 0:10 to 0:15]\nVisual: "Start Free Trial" screen.\nVoiceover (Roman Urdu): "Abhi link se 14-day free trial start karein — koi card required nahi!"`
+            : `[OBJECTION HOOK - 0:00 to 0:04]\nVisual: Screen recording answering "How fast can we set up ${prodName}?"\nVoiceover: "Want to see how fast ${prodName} eliminates ${pain1}?"\n\n[WALKTHROUGH - 0:04 to 0:10]\nVisual: 3-step setup showing ${feat1} and ${feat2} in action.\nVoiceover: "1. Sign up in 30 seconds. 2. Activate ${feat1}. 3. Enjoy ${feat2} with zero manual work."\n\n[CTA - 0:10 to 0:15]\nVoiceover: "Start your 14-day free trial right now — no credit card required!"`,
         },
         {
           stageId: 'BOFU',
-          stageName: 'Bottom of Funnel (BOFU) — Paid Conversion & Closing',
-          badgeLabel: 'Revenue & Checkout',
+          stageName: 'Bottom of Funnel (BOFU) — ROI Proof & Paid Conversion',
+          badgeLabel: 'ROI & Free Trial Close',
           badgeColor: '#10B981',
           channels: ['paid_ad', 'whatsapp_broadcast', 'linkedin_post'],
-          objective: 'Overcome objections, highlight quantifiable ROI, and trigger checkout.',
-          headlineHook: `Pays for itself on day 1: save at least 3x the ${priceDisplay} cost or get a 100% refund.`,
-          contentAngle: `Direct financial math breakdown: Compare the cost of manual delays against the tiny monthly investment of ${prodName}.`,
-          leadMagnetOrOffer: 'Founder Launch Discount: 20% Off Annual Plan + Priority Support',
-          callToAction: 'Lock In Pro Workspace at 20% Off ➔',
+          objective: 'Overcome pricing hesitation with quantifiable ROI and a risk-free guarantee.',
+          headlineHook: isUrdu
+            ? `Sirf ${priceDisplay}/month mein ${pain1} se lakhon ka nuksan bachayein — 100% ROI Guarantee!`
+            : `Pays for itself on day 1: save 3x the ${priceDisplay} cost or get a 100% refund.`,
+          contentAngle: `Direct ROI math: compare the real financial loss from "${pain1}" against ${priceDisplay}/month for ${prodName}.`,
+          leadMagnetOrOffer: '20% Off Launch Plan + Priority Onboarding',
+          callToAction: 'Upgrade Workspace at 20% Off ➔',
           kpi: 'Trial-to-Paid Conversion (>12%), Customer Acquisition Cost (CAC)',
-          sampleScriptOrCopy: `Manual errors and wasted hours cost you far more than a tiny software subscription.\n\n${prodName} costs only ${priceDisplay} to automate your entire workflow.\n\nIf ${prodName} does not save you more than its cost in the first 30 days, we will refund every single penny. Zero questions asked.\n\nClick below to upgrade your plan today!`,
+          sampleScriptOrCopy: isUrdu
+            ? `[ROI HOOK - 0:00 to 0:03]\nVisual: Live analytics dashboard showing saved money/hours from preventing ${pain1}.\nVoiceover (Roman Urdu): "Proof dekhna chahte hain? Dekhein kaise hamare active users ne ${prodName} ke zariye ${pain1} se hone wala nuksan 90% tak kam kiya!"\n\n[VALUE BREAKDOWN - 0:03 to 0:10]\nVisual: Showing ${feat1} + ${priceDisplay} monthly plan.\nVoiceover (Roman Urdu): "${pain1} ki wajah se har mahine hazaron rupay zaya hote hain — jabke ${prodName} sirf ${priceDisplay} mein poora system secure karta hai!"\n\n[CLOSING CTA - 0:10 to 0:15]\nVisual: Checkout / Launch Offer screen.\nVoiceover (Roman Urdu): "Abhi link par click karke apna plan activate karein aur 20% launch discount hasil karein!"`
+            : `[ROI HOOK - 0:00 to 0:03]\nVisual: Live dashboard metrics showing time and revenue saved.\nVoiceover: "Manual errors and ${pain1} cost you far more than ${priceDisplay}/month."\n\n[VALUE BREAKDOWN - 0:03 to 0:10]\nVisual: Highlighting ${feat1} and ${feat2}.\nVoiceover: "${prodName} automates your workflow for ${priceDisplay} — and if it doesn't save you 3x its cost in 30 days, you get a 100% refund."\n\n[CTA - 0:10 to 0:15]\nVoiceover: "Click below to activate your workspace today!"`,
         },
         {
           stageId: 'VIRALITY',
