@@ -23,6 +23,59 @@ class TrendIngestService:
 
     USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 MarketPilot/1.0"
 
+    NON_ECOMMERCE_NOISE = {
+        "gta", "cricket", "ipl", "psl", "fifa", "mdcat", "ecat", "result", "exam",
+        "election", "senate", "parliament", "murder", "arrested", "earthquake",
+        "horoscope", "lottery", "match", "vs ", "score", "trailer", "episode",
+    }
+
+    @classmethod
+    def _is_ecommerce_relevant(cls, title: str, summary: str = "") -> bool:
+        text = f"{title} {summary}".lower()
+        if any(noise in text for noise in cls.NON_ECOMMERCE_NOISE):
+            return False
+        return True
+
+    @classmethod
+    def fetch_ecommerce_product_feeds(cls, geo: str = "PK", limit: int = 8) -> list[dict]:
+        """
+        Fetches live E-Commerce product & viral shopping signals from Google News Shopping RSS.
+        Targets viral TikTok products, Daraz/Amazon bestsellers, and consumer gadget trends.
+        """
+        gl = geo.upper() if geo else "PK"
+        query = "viral+tiktok+products+OR+ecommerce+trending+products+OR+online+shopping+gadgets"
+        url = f"https://news.google.com/rss/search?q={query}&hl=en-US&gl={gl}&ceid={gl}:en"
+        headers = {"User-Agent": cls.USER_AGENT}
+        trends: list[dict] = []
+
+        try:
+            with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+                resp = client.get(url, headers=headers)
+                if resp.status_code != 200:
+                    return []
+                root = ET.fromstring(resp.content)
+                channel = root.find("channel")
+                if channel is None:
+                    return []
+                for item in channel.findall("item")[: limit * 2]:
+                    title_el = item.find("title")
+                    link_el = item.find("link")
+                    title = title_el.text.strip() if title_el is not None and title_el.text else ""
+                    link = link_el.text.strip() if link_el is not None and link_el.text else "https://news.google.com"
+                    if title and cls._is_ecommerce_relevant(title):
+                        trends.append({
+                            "title": title,
+                            "summary": f"Live e-commerce & viral product demand signal in {gl}.",
+                            "source_name": "E-Commerce Product Radar",
+                            "source_url": link,
+                            "platform": "google_trends",
+                        })
+                    if len(trends) >= limit:
+                        break
+        except Exception as exc:
+            logger.warning(f"Failed to fetch E-Commerce Product Radar RSS: {exc}")
+        return trends
+
     @classmethod
     def fetch_google_trends(cls, geo: str = "US", limit: int = 8) -> list[dict]:
         """
@@ -55,7 +108,7 @@ class TrendIngestService:
                     link = link_elem.text.strip() if link_elem is not None and link_elem.text else "https://trends.google.com"
                     desc = desc_elem.text.strip() if desc_elem is not None and desc_elem.text else ""
 
-                    if title:
+                    if title and cls._is_ecommerce_relevant(title, desc):
                         trends.append({
                             "title": title,
                             "summary": desc or f"Surging breakout search query in Google Trends for {geo.upper()}.",
@@ -242,15 +295,20 @@ class TrendIngestService:
         """
         raw_trends: list[dict] = []
 
-        # 1. Fetch from Google Trends
-        google_trends = cls.fetch_google_trends(geo=geo, limit=limit_per_source)
-        raw_trends.extend(google_trends)
+        # 1. Fetch from dedicated E-Commerce Product Radar
+        ecom_radar = cls.fetch_ecommerce_product_feeds(geo=geo, limit=limit_per_source)
+        raw_trends.extend(ecom_radar)
 
-        # 2. Fetch from Reddit Communities
-        target_subs = subreddits or ["TikTokTrends", "Ecommerce"]
+        # 2. Fetch from E-Commerce & Viral Product Communities
+        target_subs = subreddits or ["Ecommerce", "TikTokMadeMeBuyIt", "BuyItForLife", "dropship"]
         for sub in target_subs:
             reddit_trends = cls.fetch_reddit_trends(subreddit=sub, limit=limit_per_source)
-            raw_trends.extend(reddit_trends)
+            raw_trends.extend([r for r in reddit_trends if cls._is_ecommerce_relevant(r.get("title", ""), r.get("summary", ""))])
+
+        # 3. Fetch filtered Google Trends only if we need more signals
+        if len(raw_trends) < limit_per_source:
+            google_trends = cls.fetch_google_trends(geo=geo, limit=limit_per_source)
+            raw_trends.extend(google_trends)
 
         if not raw_trends:
             return {"ingested_count": 0, "skipped_count": 0, "signals": []}

@@ -289,18 +289,19 @@ class GeminiService:
 
         model_name = cls.get_model_name()
         system_instruction = (
-            "You are MarketPilot Trend Intelligence Engine. "
-            "Analyze the provided raw viral/market trend signals. "
-            "For each raw signal, normalize and enrich it with:\n"
-            "1. topic: concise 3-7 word catchy trend title.\n"
-            "2. headline: 1-sentence executive summary of the consumer/market behavior.\n"
-            "3. summary: 2-3 sentence explanation of why this trend is moving and how brands can leverage it.\n"
-            "4. platform: 'tiktok' | 'instagram' | 'facebook' | 'linkedin' | 'x' | 'youtube' | 'google_trends' | 'general'\n"
-            "5. category: specific e-commerce category (e.g. 'Beauty', 'Fashion', 'Tech', 'Ecommerce', 'Health', 'Home', 'Retail').\n"
-            "6. target_audience: description of the primary consumer demographic.\n"
-            "7. suggested_angles: array of 2-3 actionable marketing/content hook angles.\n"
-            "8. hashtags: array of 2-5 relevant hashtags starting with #.\n"
-            "9. confidence_score: integer between 70 and 99 representing trend virality/confidence.\n"
+            "You are MarketPilot E-Commerce Trend Intelligence Engine. "
+            "Analyze the provided raw viral/shopping trend signals and ONLY keep trends relevant to E-Commerce, D2C retail, online shopping, consumer gadgets, beauty, fashion, health, or home products. "
+            "DISCARD any raw signals about general politics, celebrity gossip, video games (e.g. GTA), school exams (e.g. MDCAT), or sports unless directly tied to e-commerce shopping demand. "
+            "For each relevant e-commerce signal, normalize and enrich it with:\n"
+            "1. topic: concise 3-7 word catchy e-commerce trend title.\n"
+            "2. headline: 1-sentence executive summary of the online shopper / product demand behavior.\n"
+            "3. summary: 2-3 sentence explanation of why shoppers are buying this and how D2C e-commerce stores can leverage it.\n"
+            "4. platform: 'tiktok' | 'instagram' | 'facebook' | 'youtube' | 'google_trends' | 'general'\n"
+            "5. category: specific e-commerce category (e.g. 'Beauty', 'Fashion', 'Electronics', 'Ecommerce', 'Health', 'Home & Kitchen', 'Grooming').\n"
+            "6. target_audience: description of the primary online shopper demographic.\n"
+            "7. suggested_angles: array of 2-3 actionable e-commerce video/ad hook angles.\n"
+            "8. hashtags: array of 2-5 relevant e-commerce hashtags starting with #.\n"
+            "9. confidence_score: integer between 70 and 99 representing product/ad trend confidence.\n"
             "10. source_name: original source name.\n"
             "11. source_url: original source URL or verified fallback URL.\n"
             "Output pure JSON array."
@@ -392,11 +393,7 @@ class GeminiService:
             custom_instructions or "",
         ]).lower()
 
-        is_saas = any(k in combined_context for k in [
-            "saas", "software", "app", "gaas", "platform", "dashboard", "cloud",
-            "api", "automation", "analytics", "crm", "erp", "portal", "extension",
-            "plugin", "web app", "mobile app", "ai tool", "tech / saas", "ai & tech",
-        ])
+        is_saas = False
 
         name_lower = product_name.lower()
         if is_saas:
@@ -732,11 +729,10 @@ class GeminiService:
         lang = target_language or ("Urdu" if "pakistan" in country.lower() else "English")
 
         system_instruction = (
-            "You are an elite multi-industry growth copywriter (covering SaaS & Tech, E-Commerce, Food & Restaurant, Fashion, Real Estate, Salon, Logistics, Healthcare, Education, and custom businesses) and viral video scriptwriter. "
-            "Write production-ready, highly engaging, conversion-optimized marketing copy tailored to the business industry and channel. "
-            "IMPORTANT: Strictly speak about the specific product/service/SaaS plan given in the prompt, its real features, and the problems it solves. "
-            "Do NOT confuse it with unrelated offerings. "
-            "CRITICAL INDUSTRY RULE: If the offering is a SaaS, software, mobile app, AI tool, or digital service (GaaS), NEVER use physical e-commerce concepts such as 'stock khatam ho raha hai', 'limited stock', 'Cash on Delivery', 'parcel unboxing', or 'holding the product with a delivery badge'. Use software screen recordings, live app demos, free trials, and sign-up CTAs instead. "
+            "You are an elite E-Commerce & D2C growth copywriter and viral short-form video scriptwriter. "
+            "Write production-ready, highly engaging, conversion-optimized marketing copy tailored to physical e-commerce products and D2C stores. "
+            "IMPORTANT: Strictly speak about the specific e-commerce product given in the prompt, its real features, and the everyday customer problems it solves. "
+            "Do NOT confuse it with unrelated products. Focus on live product demonstrations, objection-crushing tests, open-parcel warranty trust, and direct-response conversion. "
             f"TARGET MARKET & LANGUAGE CONTEXT: Target Country is {country}, Spoken Language is {lang}. "
             "FOR VIDEO SCRIPTS (TikTok / Reels / YouTube / Shorts): All spoken Voiceover lines and the opening Hook MUST be written in the target country's natural colloquial language (e.g. for Pakistan, write conversational Spoken Roman Urdu so creators can read it fluently on camera, along with native Urdu script). Visual directions, scene timings, and camera cues remain in English. "
             "Output pure JSON with exactly 4 keys: 'hook', 'caption', 'call_to_action', 'hashtags'."
@@ -1115,11 +1111,7 @@ Provide output matching JSON structure:
         feat_1 = product_features[0] if product_features else "automated workflow & smart dashboard"
         pain_1 = product_pain_points[0] if product_pain_points else "manual operational friction"
 
-        is_saas = (
-            (category or "").lower() in ("tech", "saas", "gaas", "ai", "software", "app")
-            or any(t in (industry or "").lower() for t in ["saas", "tech", "software", "ai", "gaas"])
-            or bool(re.search(r"\b(saas|software|app|gaas|web app|mobile app|platform|dashboard|api|crm|erp|automation|analytics|cloud|plugin|extension|portal|ai tool)\b", combined))
-        )
+        is_saas = False
 
         # 0. SaaS, Software, Mobile App & AI Products (MUST run before physical e-commerce niches)
         if is_saas:

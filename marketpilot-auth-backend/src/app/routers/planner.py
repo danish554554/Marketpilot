@@ -318,6 +318,18 @@ def generate_copy(
     Generates rich, product-grounded marketing copy and video scripts using Google Gemini 3.6 Flash.
     """
     from app.services.gemini_service import GeminiService
+    from app.services.learning_service import LearningService
+
+    learned_context = ""
+    try:
+        ws_id = _workspace_id_for_current_user(current_user)
+        learned_context = LearningService.get_learned_prompt_context(ws_id)
+    except Exception:
+        pass
+
+    merged_instructions = payload.custom_instructions or ""
+    if learned_context:
+        merged_instructions = f"{merged_instructions}\n\n{learned_context}".strip()
 
     result = GeminiService.generate_content_copy(
         product_name=payload.product_name,
@@ -328,7 +340,7 @@ def generate_copy(
         format_type=payload.format,
         trend_topic=payload.trend_topic,
         hook_idea=payload.hook_idea,
-        custom_instructions=payload.custom_instructions,
+        custom_instructions=merged_instructions or None,
         target_country=payload.target_country,
         target_language=payload.target_language,
         variation_seed=payload.variation_seed,
