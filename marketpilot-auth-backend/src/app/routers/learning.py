@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from app.dependencies import CurrentUser, get_current_user
+from app.dependencies import CurrentUser
 from app.services.learning_service import LearningService
 from app.supabase_client import get_service_client
 
@@ -39,7 +39,7 @@ def _get_workspace_id(user_id: str) -> str:
 @router.post("/feedback")
 def record_learning_feedback(
     payload: LearningSignalRequest,
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser,
 ):
     ws_id = _get_workspace_id(str(current_user.id))
     entry = LearningService.record_signal(
@@ -60,6 +60,6 @@ def record_learning_feedback(
 
 
 @router.get("/insights")
-def get_learning_insights(current_user: CurrentUser = Depends(get_current_user)):
+def get_learning_insights(current_user: CurrentUser):
     ws_id = _get_workspace_id(str(current_user.id))
     return LearningService.get_learned_insights(ws_id)
