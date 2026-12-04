@@ -41,6 +41,12 @@ def _trend_or_404(trend_id: UUID) -> dict:
     return result.data
 
 
+@router.get("/connectors")
+def get_social_connectors(current_user: CurrentUser) -> dict:
+    """Returns which live social & ad library connectors (Meta Ad Library, TikTok/IG Serper, Apify) are active."""
+    return TrendIngestService.get_connector_status()
+
+
 @router.get("", response_model=list[TrendSignal])
 def list_trends(
     current_user: CurrentUser,

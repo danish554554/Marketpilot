@@ -539,12 +539,26 @@ def research_product_funnel(
     and synthesizes a grounded 3-tier marketing funnel using Google Gemini AI.
     """
     from app.services.gemini_service import GeminiService
+    from app.services.trend_ingest_service import TrendIngestService
 
     matching_trends = []
+    country_code = "PK" if "pakistan" in (payload.target_country or "Pakistan").lower() else "US"
+    try:
+        meta_ads = TrendIngestService.fetch_meta_ad_library(query=payload.product_name, country=country_code, limit=4)
+        for ad in meta_ads:
+            matching_trends.append({"topic": ad["title"], "headline": ad["summary"]})
+    except Exception:
+        pass
+    try:
+        social_live = TrendIngestService.fetch_tiktok_instagram_live(query=payload.product_name, country=country_code, limit=4)
+        for s in social_live:
+            matching_trends.append({"topic": s["title"], "headline": s["summary"]})
+    except Exception:
+        pass
     try:
         res = get_service_client().table("trend_signals").select("topic, headline, suggested_angles").eq("is_active", True).limit(5).execute()
         if res and res.data:
-            matching_trends = res.data
+            matching_trends.extend(res.data)
     except Exception:
         pass
 

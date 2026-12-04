@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime, timezone
+import json
 import logging
 from typing import Any
 import xml.etree.ElementTree as ET
@@ -6,6 +7,7 @@ import xml.etree.ElementTree as ET
 import httpx
 from pydantic import HttpUrl
 
+from app.config import get_settings
 from app.schemas import TrendPlatform, TrendSignal, TrendSignalCreateRequest
 from app.services.gemini_service import GeminiService
 from app.supabase_client import get_service_client
@@ -28,6 +30,150 @@ class TrendIngestService:
         "election", "senate", "parliament", "murder", "arrested", "earthquake",
         "horoscope", "lottery", "match", "vs ", "score", "trailer", "episode",
     }
+
+    @classmethod
+    def get_connector_status(cls) -> dict[str, Any]:
+        settings = get_settings()
+        return {
+            "meta_ad_library": bool(settings.meta_ad_library_token),
+            "tiktok_instagram_serper": bool(settings.serper_api_key),
+            "apify": bool(settings.apify_api_token),
+            "google_ecommerce_rss": True,
+            "reddit_ecommerce": True,
+        }
+
+    @classmethod
+    def fetch_meta_ad_library(cls, query: str = "cash on delivery", country: str = "PK", limit: int = 8) -> list[dict]:
+        """
+        Fetches live active Facebook & Instagram ads from the official Meta Ad Library API.
+        Requires META_AD_LIBRARY_TOKEN in environment settings.
+        """
+        settings = get_settings()
+        token = settings.meta_ad_library_token
+        if not token:
+            return []
+
+        url = "https://graph.facebook.com/v19.0/ads_archive"
+        params = {
+            "access_token": token,
+            "ad_type": "ALL",
+            "ad_active_status": "ACTIVE",
+            "ad_reached_countries": json.dumps([country.upper()]),
+            "search_terms": query,
+            "fields": "id,ad_creation_time,ad_creative_bodies,ad_creative_link_titles,page_name,ad_snapshot_url,publisher_platforms",
+            "limit": limit,
+        }
+        ads: list[dict] = []
+        try:
+            with httpx.Client(timeout=12.0) as client:
+                resp = client.get(url, params=params)
+                if resp.status_code != 200:
+                    logger.warning(f"Meta Ad Library API returned {resp.status_code}: {resp.text[:200]}")
+                    return []
+                data = resp.json().get("data", [])
+                now = datetime.now(timezone.utc)
+                for ad in data:
+                    bodies = ad.get("ad_creative_bodies") or []
+                    titles = ad.get("ad_creative_link_titles") or []
+                    page_name = ad.get("page_name") or "D2C Store"
+                    platforms = [p.lower() for p in (ad.get("publisher_platforms") or ["facebook", "instagram"])]
+                    created_str = ad.get("ad_creation_time")
+                    days_running = 0
+                    if created_str:
+                        try:
+                            created_dt = datetime.fromisoformat(created_str.replace("Z", "+00:00"))
+                            days_running = max(0, (now - created_dt).days)
+                        except Exception:
+                            pass
+
+                    hook_text = (titles[0] if titles else "") or (bodies[0][:100] if bodies else f"Active ad by {page_name}")
+                    body_preview = bodies[0][:350] if bodies else f"Running on {', '.join(platforms)} for {days_running} days."
+                    plat = "instagram" if "instagram" in platforms and "facebook" not in platforms else "facebook"
+                    ads.append({
+                        "title": f"[{page_name}] {hook_text[:70]}",
+                        "summary": f"Active Meta Ad ({days_running}d running on {', '.join(platforms)}): {body_preview}",
+                        "source_name": "Meta Ad Library (FB & IG)",
+                        "source_url": ad.get("ad_snapshot_url") or "https://www.facebook.com/ads/library/",
+                        "platform": plat,
+                        "days_running": days_running,
+                    })
+        except Exception as exc:
+            logger.warning(f"Meta Ad Library fetch error: {exc}")
+        return ads
+
+    @classmethod
+    def fetch_tiktok_instagram_live(cls, query: str = "viral product", country: str = "PK", limit: int = 8) -> list[dict]:
+        """
+        Fetches live TikTok & Instagram Reels product videos/posts via Serper.dev Google Search API
+        (or Apify if configured). Requires SERPER_API_KEY or APIFY_API_TOKEN.
+        """
+        settings = get_settings()
+        results: list[dict] = []
+
+        if settings.serper_api_key:
+            headers = {
+                "X-API-KEY": settings.serper_api_key,
+                "Content-Type": "application/json",
+            }
+            queries = [
+                ("tiktok", f"site:tiktok.com {query}"),
+                ("instagram", f"site:instagram.com/reel {query}"),
+            ]
+            per_plat = max(2, limit // 2)
+            for plat, q in queries:
+                try:
+                    with httpx.Client(timeout=10.0) as client:
+                        resp = client.post(
+                            "https://google.serper.dev/search",
+                            headers=headers,
+                            json={"q": q, "gl": country.lower(), "num": per_plat},
+                        )
+                        if resp.status_code != 200:
+                            logger.warning(f"Serper API returned {resp.status_code} for {plat}")
+                            continue
+                        organic = resp.json().get("organic", [])
+                        for item in organic[:per_plat]:
+                            title = (item.get("title") or "").strip()
+                            snippet = (item.get("snippet") or "").strip()
+                            link = item.get("link") or f"https://{plat}.com"
+                            if title and cls._is_ecommerce_relevant(title, snippet):
+                                results.append({
+                                    "title": title[:80],
+                                    "summary": snippet[:400] or f"Live {plat.title()} video/reel signal for {query}.",
+                                    "source_name": f"Live {plat.title()} Discovery",
+                                    "source_url": link,
+                                    "platform": plat,
+                                })
+                except Exception as exc:
+                    logger.warning(f"Serper {plat} fetch error: {exc}")
+
+        if not results and settings.apify_api_token:
+            try:
+                with httpx.Client(timeout=20.0) as client:
+                    apify_url = "https://api.apify.com/v2/acts/clockworks~tiktok-scraper/run-sync-get-dataset-items"
+                    resp = client.post(
+                        apify_url,
+                        params={"token": settings.apify_api_token},
+                        json={"searchQueries": [query], "resultsPerPage": min(limit, 5)},
+                    )
+                    if resp.status_code in (200, 201):
+                        items = resp.json()
+                        if isinstance(items, list):
+                            for it in items[:limit]:
+                                text = (it.get("text") or it.get("desc") or "").strip()
+                                web_url = it.get("webVideoUrl") or "https://www.tiktok.com"
+                                if text:
+                                    results.append({
+                                        "title": text[:80],
+                                        "summary": f"TikTok video ({it.get('playCount', 0)} views, {it.get('diggCount', 0)} likes): {text[:300]}",
+                                        "source_name": "TikTok Live (Apify)",
+                                        "source_url": web_url,
+                                        "platform": "tiktok",
+                                    })
+            except Exception as exc:
+                logger.warning(f"Apify TikTok fetch error: {exc}")
+
+        return results
 
     @classmethod
     def _is_ecommerce_relevant(cls, title: str, summary: str = "") -> bool:
@@ -294,6 +440,14 @@ class TrendIngestService:
         4. Persists new records to Supabase
         """
         raw_trends: list[dict] = []
+
+        # 0. Fetch live Facebook & Instagram Ads (Meta Ad Library) + TikTok/IG Reels (Serper/Apify) if configured
+        search_seed = category_hint or "cash on delivery"
+        meta_ads = cls.fetch_meta_ad_library(query=search_seed, country=geo, limit=limit_per_source)
+        raw_trends.extend(meta_ads)
+
+        social_live = cls.fetch_tiktok_instagram_live(query=f"{search_seed} product", country=geo, limit=limit_per_source)
+        raw_trends.extend(social_live)
 
         # 1. Fetch from dedicated E-Commerce Product Radar
         ecom_radar = cls.fetch_ecommerce_product_feeds(geo=geo, limit=limit_per_source)

@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.6-flash"
 
+    # Live Social & Ad Library Connectors (Facebook, Instagram, TikTok)
+    meta_ad_library_token: str | None = None
+    serper_api_key: str | None = None
+    apify_api_token: str | None = None
+
     # Custom SMTP Email Delivery via Google
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 465
