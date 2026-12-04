@@ -374,10 +374,19 @@ class GeminiService:
 
         features = product_features or []
         pains = product_pain_points or []
-        feat_1 = features[0] if len(features) > 0 else "high-performance quality"
-        feat_2 = features[1] if len(features) > 1 else "effortless daily results"
-        pain_1 = pains[0] if len(pains) > 0 else "daily hassle"
-        pain_2 = pains[1] if len(pains) > 1 else "wasting time on ineffective alternatives"
+        short_name = re.split(r"\s*[-|,(]\s*", product_name)[0].strip() or product_name
+        if len(short_name) > 42:
+            short_name = " ".join(short_name.split()[:5])
+        clean_tag = "#" + (re.sub(r"[^a-zA-Z0-9]", "", short_name)[:28] or "TrendingFinds")
+
+        raw_feat_1 = features[0] if len(features) > 0 else "premium quality build"
+        raw_feat_2 = features[1] if len(features) > 1 else "everyday durability"
+        raw_pain_1 = pains[0] if len(pains) > 0 else "daily hassle"
+        # Keep only the first concise phrase so we never dump raw comma-separated lists into spoken dialogue
+        feat_1 = raw_feat_1.split(",")[0].strip()
+        feat_2 = raw_feat_2.split(",")[0].strip()
+        pain_1 = raw_pain_1.split(",")[0].strip()
+        pain_2 = pains[1].split(",")[0].strip() if len(pains) > 1 else "cheap low-quality copies"
 
         offer = "20% OFF Launch Discount"
         if custom_instructions:
@@ -404,6 +413,8 @@ class GeminiService:
             category = "skincare"
         elif any(k in name_lower for k in ["earbud", "headphone", "watch", "charger", "speaker", "cable", "smart", "phone", "gadget", "power"]):
             category = "electronics"
+        elif any(k in name_lower for k in ["jewelry", "earring", "necklace", "ring", "organizer", "storage box", "travel case", "makeup"]):
+            category = "organizer"
         elif any(k in name_lower for k in ["shoe", "sneaker", "heel", "wallet", "bag", "backpack", "jacket", "shirt", "dress", "leather", "belt"]):
             category = "fashion"
         elif any(k in name_lower for k in ["kitchen", "knife", "chopper", "blender", "bottle", "cleaner", "mop", "lamp", "organizer", "cook"]):
@@ -547,19 +558,78 @@ class GeminiService:
                             f"#{product_name.replace(' ', '')} #TechGadgetsPK #SmartLife #BestGadgets2026"
                         ),
                     ]
-                else:  # general or other categories
+                elif category == "organizer":
                     angles = [
                         (
-                            f"Stop struggling with {pain_1}! Watch this 30-second fix.",
-                            f"[HOOK - 0:00 to 0:03]\nVisual: Demonstration of common frustration with {pain_1}.\nVoiceover (Roman Urdu): \"Agar aap bhi roz roz {pain_1} se tang hain, toh yeh 30-second video zaroor dekhein!\"\nVoiceover (اردو): \"اگر آپ بھی روز روز اس مسئلے سے تنگ ہیں تو یہ ویڈیو ضرور دیکھیں!\"\n\n[DEMO & BENEFIT - 0:03 to 0:10]\nVisual: Presenter using {product_name} showcasing {feat_1}.\nVoiceover (Roman Urdu): \"Purane aur thakane wale tareeqon ko chhod dein. Yeh {product_name} {feat_1} ke sath aapka time aur paisa dono bachata hai.\"\nVoiceover (اردو): \"پرانے طریقوں کو چھوڑیں۔ یہ {product_name} آپ کے وقت اور پیسے دونوں کی بچت کرتا ہے۔\"\n\n[CALL TO ACTION - 0:10 to 0:15]\nVisual: Clean finished result holding {product_name} with delivery badge.\nVoiceover (Roman Urdu): \"Stock tezi se khatam ho raha hai! Abhi link par click karein aur launch sale mein {offer} hasil karein!\"\nVoiceover (اردو): \"اسٹاک تیزی سے ختم ہو رہا ہے! ابھی نیچے دیے گئے لنک پر کلک کریں اور {offer} حاصل کریں!\"",
-                            f"Click Link to Order with {offer}",
-                            f"#{product_name.replace(' ', '')} #ViralFindsPK #ProblemSolved #TrendingNow"
+                            f"Travel karte waqt jewelry aur cheezein bag mein ulajh kar toot jati hain? Yeh organizer dekhein!",
+                            f"[HOOK - 0:00 to 0:03]\n"
+                            f"Visual: Close-up POV opening a messy travel pouch with tangled chains and missing earring backs.\n"
+                            f"Voiceover (Roman Urdu): \"Sach batayein — jab bhi safar pe jao, haar ulajh jata hai aur jhumke ki ek side gum ho jati hai na?\"\n"
+                            f"Voiceover (اردو): \"سچ بتائیں — جب بھی سفر پر جاؤ، ہار الجھ جاتا ہے اور جھمکے کی ایک سائیڈ گم ہو جاتی ہے نا؟\"\n\n"
+                            f"[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                            f"Visual: Smooth ASMR zip-open of {short_name}; placing rings, studs, and chains into soft velvet slots.\n"
+                            f"Voiceover (Roman Urdu): \"Isi liye har ladki ke bag mein yeh {short_name} hona chahiye! Andar soft velvet aur alag compartments hain — har cheez apni jagah bilkul safe rehti hai.\"\n"
+                            f"Voiceover (اردو): \"اسی لیے ہر سفر میں یہ {short_name} پاس ہونا چاہیے — اندر نرم ویلوٹ اور الگ خانے ہیں جن میں ہر چیز محفوظ رہتی ہے۔\"\n\n"
+                            f"[CALL TO ACTION - 0:10 to 0:15]\n"
+                            f"Visual: Zipping the compact case and slipping it effortlessly into a handbag.\n"
+                            f"Voiceover (Roman Urdu): \"Gift dena ho ya khud ke liye lena ho, {offer} ke sath Cash on Delivery par abhi order karein!\"\n"
+                            f"Voiceover (اردو): \"گفٹ دینا ہو یا خود کے لیے لینا ہو، {offer} کے ساتھ کیش آن ڈلیوری پر ابھی آرڈر کریں!\"",
+                            f"Order Now with COD · {offer}",
+                            f"{clean_tag} #TravelOrganizer #JewelryBoxPK #GirlsEssentials #TikTokFindsPK"
                         ),
                         (
-                            f"Why everyone is upgrading to the {product_name} this month!",
-                            f"[HOOK - 0:00 to 0:03]\nVisual: Quick unboxing reaction with excited expression.\nVoiceover (Roman Urdu): \"Mujhe samajh aa gaya ke har koi is {product_name} ki baat kyun kar raha hai!\"\nVoiceover (اردو): \"مجھے سمجھ آ گیا کہ ہر کوئی اس پروڈکٹ کی اتنی تعریف کیوں کر رہا ہے!\"\n\n[DEMO & BENEFIT - 0:03 to 0:10]\nVisual: Demonstrating {feat_1} and {feat_2} in action.\nVoiceover (Roman Urdu): \"Iska sleek design aur {feat_1} har roz ke kaam ko behad asaan bana deta hai.\"\nVoiceover (اردو): \"اس کا شاندار ڈیزائن روزمرہ کی روٹین کو بہت آسان بنا دیتا ہے۔\"\n\n[CALL TO ACTION - 0:10 to 0:15]\nVisual: Presenter giving thumbs up holding product box.\nVoiceover (Roman Urdu): \"Cash on Delivery available hai! Abhi order karein aur flat {offer} hasil karein!\"\nVoiceover (اردو): \"کیش آن ڈلیوری دستیاب ہے! ابھی آرڈر کریں اور رعایت پائیں!\"",
-                            f"Order with Cash on Delivery & {offer}",
-                            f"#{product_name.replace(' ', '')} #MustHavePK #LifeHacks #SpecialOffer"
+                            f"Rs. 20,000 ki jewelry ko Rs. 200 ki thaili mein rakhna band karein!",
+                            f"[HOOK - 0:00 to 0:03]\n"
+                            f"Visual: Holding a scratched ring next to {short_name} on a vanity table.\n"
+                            f"Voiceover (Roman Urdu): \"Itni mehangi rings aur earrings kharab kyun karni jab unko safe rakhne ka itna pyara tareeqa maujood hai?\"\n"
+                            f"Voiceover (اردو): \"اتنی مہنگی انگوٹھیاں اور بالیاں خراب کیوں کرنی جب انہیں محفوظ رکھنے کا اتنا خوبصورت طریقہ موجود ہے؟\"\n\n"
+                            f"[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                            f"Visual: Splash test on waterproof exterior + showing ring rolls and necklace hooks inside.\n"
+                            f"Voiceover (Roman Urdu): \"Bahar se waterproof leather aur andar se soft velvet — handbag mein rakh dein aur bina tension ke travel karein!\"\n"
+                            f"Voiceover (اردو): \"باہر سے واٹر پروف لیدر اور اندر سے نرم ویلوٹ — بیگ میں رکھیں اور بے فکر ہو کر سفر کریں!\"\n\n"
+                            f"[CALL TO ACTION - 0:10 to 0:15]\n"
+                            f"Visual: Rider open-parcel check badge on screen.\n"
+                            f"Voiceover (Roman Urdu): \"Rider ke samne parcel check karke payment dein! Bio link se {offer} avail karein.\"\n"
+                            f"Voiceover (اردو): \"رائیڈر کے سامنے پارسل چیک کرکے ادائیگی کریں! بائیو لنک سے آرڈر کریں۔\"",
+                            f"Check Parcel & Pay on Delivery · {offer}",
+                            f"{clean_tag} #GiftIdeasPK #VanityGoals #OnlineShoppingPK"
+                        ),
+                    ]
+                else:  # general e-commerce creator UGC angles (natural spoken tone, zero clichés)
+                    angles = [
+                        (
+                            f"TikTok pe har koi yeh {short_name} kyun mangwa raha hai? Live test dekh lein!",
+                            f"[HOOK - 0:00 to 0:03]\n"
+                            f"Visual: Creator holding {short_name} on camera with a genuine curious expression.\n"
+                            f"Voiceover (Roman Urdu): \"Aaj kal har feed pe yeh {short_name} nazar aa raha hai — toh maine socha khud mangwa kar check karte hain ke yeh waqai kaam ka hai bhi ya nahi!\"\n"
+                            f"Voiceover (اردو): \"آج کل ہر جگہ یہ {short_name} نظر آ رہا ہے — تو سوچا خود چیک کرتے ہیں کہ یہ واقعی کام کا ہے بھی یا نہیں!\"\n\n"
+                            f"[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                            f"Visual: Real-time hands-on demonstration of {short_name} ({feat_1}).\n"
+                            f"Voiceover (Roman Urdu): \"Honestly, iski quality ne surprise kar diya! {feat_1} ki wajah se jo kaam pehle sir dard lagta tha ab seconds mein ho jata hai.\"\n"
+                            f"Voiceover (اردو): \"سچ کہوں تو اس کی کوالٹی نے حیران کر دیا! جو کام پہلے مشکل لگتا تھا اب چند سیکنڈز میں ہو جاتا ہے۔\"\n\n"
+                            f"[CALL TO ACTION - 0:10 to 0:15]\n"
+                            f"Visual: Showing neat packaging + 7-day check warranty card.\n"
+                            f"Voiceover (Roman Urdu): \"Aap bhi rider ke samne khol kar check karein aur {offer} ke sath Cash on Delivery par mangwayein!\"\n"
+                            f"Voiceover (اردو): \"آپ بھی رائیڈر کے سامنے کھول کر چیک کریں اور {offer} کے ساتھ کیش آن ڈلیوری پر منگوائیں!\"",
+                            f"Order with Open-Parcel COD · {offer}",
+                            f"{clean_tag} #TikTokMadeMeBuyIt #PakistanShopping #HonestReviewPK #DarazFinds"
+                        ),
+                        (
+                            f"Sasti local copies lene se pehle yeh {short_name} ka quality test dekh lein!",
+                            f"[HOOK - 0:00 to 0:03]\n"
+                            f"Visual: Side-by-side comparison showing flimsy cheap alternative vs solid {short_name}.\n"
+                            f"Voiceover (Roman Urdu): \"Online shopping mein sabse bara dar yahi hota hai ke video mein kuch aur ghar pe kuch aur aata hai — lekin yeh piece dekhein!\"\n"
+                            f"Voiceover (اردو): \"آن لائن شاپنگ میں سب سے بڑا ڈر یہی ہوتا ہے کہ ویڈیو میں کچھ اور گھر پر کچھ اور آتا ہے — لیکن یہ پیس دیکھیں!\"\n\n"
+                            f"[DEMO & BENEFIT - 0:03 to 0:10]\n"
+                            f"Visual: Close-up build quality test highlighting {feat_1} and {feat_2}.\n"
+                            f"Voiceover (Roman Urdu): \"Original material aur solid finishing — ek dafa lein aur rozana ki tension khatam karein.\"\n"
+                            f"Voiceover (اردو): \"اصل مٹیریل اور بہترین فنشنگ — ایک دفعہ لیں اور روزانہ کی پریشانی ختم کریں۔\"\n\n"
+                            f"[CALL TO ACTION - 0:10 to 0:15]\n"
+                            f"Visual: Parcel ready for dispatch with Cash on Delivery badge.\n"
+                            f"Voiceover (Roman Urdu): \"7 days replacement warranty ke sath poore Pakistan mein delivery available hai — abhi link se order karein!\"\n"
+                            f"Voiceover (اردو): \"۷ دن کی ریپلیسمنٹ وارنٹی کے ساتھ پورے پاکستان میں ڈلیوری دستیاب ہے — ابھی لنک سے آرڈر کریں!\"",
+                            f"Order Now · 7-Day Check Warranty",
+                            f"{clean_tag} #QualityCheck #CashOnDeliveryPK #SmartFinds"
                         ),
                     ]
 
@@ -729,12 +799,16 @@ class GeminiService:
         lang = target_language or ("Urdu" if "pakistan" in country.lower() else "English")
 
         system_instruction = (
-            "You are an elite E-Commerce & D2C growth copywriter and viral short-form video scriptwriter. "
-            "Write production-ready, highly engaging, conversion-optimized marketing copy tailored to physical e-commerce products and D2C stores. "
-            "IMPORTANT: Strictly speak about the specific e-commerce product given in the prompt, its real features, and the everyday customer problems it solves. "
-            "Do NOT confuse it with unrelated products. Focus on live product demonstrations, objection-crushing tests, open-parcel warranty trust, and direct-response conversion. "
+            "You are an elite E-Commerce & D2C growth copywriter and viral TikTok/Instagram Reels scriptwriter. "
+            "Write production-ready, natural, creator-authentic UGC scripts and marketing copy for physical e-commerce products. "
+            "CRITICAL CREATOR TONE RULES:\n"
+            "1. NEVER sound like a robotic template. NEVER write clichés like 'Purane aur thakane wale tareeqon ko chhod dein' or 'Stock tezi se khatam ho raha hai'.\n"
+            "2. NEVER paste raw comma-separated English feature or pain-point lists inside Roman Urdu sentences.\n"
+            "3. NEVER repeat long SEO product titles (e.g. 'Mini Jewelry Storage Box - Portable PU Leather Organizer...') in spoken dialogue — use a natural short product name (e.g. 'Mini Jewelry Box').\n"
+            "4. Use real TikTok/Instagram creator sales psychology: curiosity/POV hooks, ASMR or side-by-side comparison visuals, honest review tone, and open-parcel Cash on Delivery reassurance.\n"
+            "5. Keep hashtags clean (alphanumeric only, no commas or long hyphens).\n"
             f"TARGET MARKET & LANGUAGE CONTEXT: Target Country is {country}, Spoken Language is {lang}. "
-            "FOR VIDEO SCRIPTS (TikTok / Reels / YouTube / Shorts): All spoken Voiceover lines and the opening Hook MUST be written in the target country's natural colloquial language (e.g. for Pakistan, write conversational Spoken Roman Urdu so creators can read it fluently on camera, along with native Urdu script). Visual directions, scene timings, and camera cues remain in English. "
+            "FOR VIDEO SCRIPTS (TikTok / Reels / YouTube / Shorts): All spoken Voiceover lines and the opening Hook MUST be written in natural colloquial Spoken Roman Urdu (for Pakistan) along with Urdu script, while Visual cues remain in English. "
             "Output pure JSON with exactly 4 keys: 'hook', 'caption', 'call_to_action', 'hashtags'."
         )
 
@@ -772,29 +846,35 @@ class GeminiService:
         )
 
         if client:
-            try:
-                from google.genai import types
-                dynamic_temp = min(1.0, 0.7 + (variation_seed % 5) * 0.06)
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=user_prompt,
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_instruction,
-                        response_mime_type="application/json",
-                        temperature=dynamic_temp,
-                    ),
-                )
-                if response and response.text:
-                    parsed = json.loads(response.text)
-                    if isinstance(parsed, dict) and "hook" in parsed and "caption" in parsed:
-                        return {
-                            "hook": parsed.get("hook", ""),
-                            "caption": parsed.get("caption", ""),
-                            "call_to_action": parsed.get("call_to_action", "Shop now"),
-                            "hashtags": parsed.get("hashtags", ""),
-                        }
-            except Exception as exc:
-                logger.warning(f"Gemini copy generation API error: {exc}")
+            from google.genai import types
+            dynamic_temp = min(1.0, 0.75 + (variation_seed % 5) * 0.05)
+            candidate_models = []
+            for m in [model_name, "gemini-2.5-flash", "gemini-2.0-flash"]:
+                if m and m not in candidate_models:
+                    candidate_models.append(m)
+
+            for m_name in candidate_models:
+                try:
+                    response = client.models.generate_content(
+                        model=m_name,
+                        contents=user_prompt,
+                        config=types.GenerateContentConfig(
+                            system_instruction=system_instruction,
+                            response_mime_type="application/json",
+                            temperature=dynamic_temp,
+                        ),
+                    )
+                    if response and response.text:
+                        parsed = json.loads(response.text)
+                        if isinstance(parsed, dict) and "hook" in parsed and "caption" in parsed:
+                            return {
+                                "hook": parsed.get("hook", ""),
+                                "caption": parsed.get("caption", ""),
+                                "call_to_action": parsed.get("call_to_action", "Order now"),
+                                "hashtags": parsed.get("hashtags", ""),
+                            }
+                except Exception as exc:
+                    logger.warning(f"Gemini copy generation API error ({m_name}): {exc}")
 
         # Intelligent Product-Aware & Multi-Angle Synthesis Fallback
         return cls._synthesize_grounded_copy(

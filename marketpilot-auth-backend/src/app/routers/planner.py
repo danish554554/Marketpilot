@@ -319,6 +319,7 @@ def generate_copy(
     """
     from app.services.gemini_service import GeminiService
     from app.services.learning_service import LearningService
+    from app.services.trend_ingest_service import TrendIngestService
 
     learned_context = ""
     try:
@@ -327,7 +328,24 @@ def generate_copy(
     except Exception:
         pass
 
+    # Pull live Facebook/Instagram/TikTok creator examples for this product so Gemini mirrors real sales tones
+    live_social_examples = []
+    short_query = payload.product_name.split("-")[0].split(",")[0].strip()[:40]
+    country_code = "PK" if "pakistan" in (payload.target_country or "Pakistan").lower() else "US"
+    try:
+        for ad in TrendIngestService.fetch_meta_ad_library(query=short_query, country=country_code, limit=3):
+            live_social_examples.append(f"[FB/IG Ad] {ad['summary'][:180]}")
+    except Exception:
+        pass
+    try:
+        for vid in TrendIngestService.fetch_tiktok_instagram_live(query=short_query, country=country_code, limit=3):
+            live_social_examples.append(f"[{vid['platform'].upper()}] {vid['title']} — {vid['summary'][:140]}")
+    except Exception:
+        pass
+
     merged_instructions = payload.custom_instructions or ""
+    if live_social_examples:
+        merged_instructions = f"{merged_instructions}\n\nLIVE FB/IG/TIKTOK CREATOR TONES TO EMULATE:\n" + "\n".join(live_social_examples)
     if learned_context:
         merged_instructions = f"{merged_instructions}\n\n{learned_context}".strip()
 
