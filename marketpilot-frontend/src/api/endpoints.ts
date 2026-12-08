@@ -356,4 +356,34 @@ export const api = {
     const res = await apiClient.get('/learning/insights');
     return res.data;
   },
+
+  // Autonomous Agent Loop (Observe -> Think -> Act -> Learn)
+  getAgentState: async () => {
+    const res = await apiClient.get('/agent/state');
+    return res.data;
+  },
+  runAgentCycle: async (accessToken?: string) => {
+    const res = await apiClient.post('/agent/run-cycle', {
+      access_token: accessToken || undefined,
+    });
+    return res.data;
+  },
+  logOrganicVideo: async (params: {
+    product_name: string;
+    platform: string;
+    hook_preview: string;
+    views: number;
+    likes: number;
+    comments: number;
+    shares: number;
+    saved: number;
+    permalink?: string;
+  }) => {
+    const res = await apiClient.post('/agent/log-organic', params);
+    return res.data;
+  },
+  decideAgentAction: async (actionId: string, decision: 'approve' | 'reject') => {
+    const res = await apiClient.post(`/agent/actions/${actionId}/decide`, { decision });
+    return res.data;
+  },
 };

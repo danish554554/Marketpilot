@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Download, FileText, FileSpreadsheet, ShieldCheck, Activity, Database, CheckCircle2 } from 'lucide-react';
 import { MarketingStrategy, WorkspaceHealthReport, AIComplianceReport } from '../types';
 import { api } from '../api/endpoints';
+import { AgentCommandCenter } from '../components/AgentCommandCenter';
 
 interface ExportCenterProps {
   activeStrategy: MarketingStrategy | null;
@@ -97,6 +98,9 @@ export const ExportCenter: React.FC<ExportCenterProps> = ({ activeStrategy }) =>
           Download executive briefs, copywriter handoff spreadsheets, print-ready HTML reports, and full workspace backups.
         </p>
       </div>
+
+      {/* Autonomous Agent Loop Command Center (Phase 1) */}
+      <AgentCommandCenter />
 
       {/* Main Grid: Health Score + Export Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
