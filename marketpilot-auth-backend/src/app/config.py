@@ -22,6 +22,10 @@ class Settings(BaseSettings):
 
     # Live Social & Ad Library Connectors (Facebook, Instagram, TikTok)
     meta_ad_library_token: str | None = None
+    meta_access_token: str | None = None
+    meta_ig_user_id: str | None = None
+    meta_page_id: str | None = None
+    meta_ad_account_id: str | None = None
     serper_api_key: str | None = None
     apify_api_token: str | None = None
 
