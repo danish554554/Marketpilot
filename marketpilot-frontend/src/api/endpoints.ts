@@ -386,4 +386,30 @@ export const api = {
     const res = await apiClient.post(`/agent/actions/${actionId}/decide`, { decision });
     return res.data;
   },
+
+  // Phase 2: Meta Webhooks & Instant Comment-to-DM Sales Bot
+  getSalesBotState: async () => {
+    const res = await apiClient.get('/sales-bot/state');
+    return res.data;
+  },
+  updateSalesBotSettings: async (params: {
+    auto_reply_enabled?: boolean;
+    comment_to_dm_enabled?: boolean;
+    spam_auto_hide?: boolean;
+    order_link?: string;
+    whatsapp_number?: string;
+  }) => {
+    const res = await apiClient.post('/sales-bot/settings', params);
+    return res.data;
+  },
+  simulateSalesBot: async (params: {
+    platform: 'instagram' | 'facebook';
+    event_type: 'comment' | 'dm';
+    text: string;
+    sender_name?: string;
+    post_caption?: string;
+  }) => {
+    const res = await apiClient.post('/sales-bot/simulate', params);
+    return res.data;
+  },
 };
