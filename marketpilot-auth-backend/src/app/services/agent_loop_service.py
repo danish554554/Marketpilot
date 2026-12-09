@@ -284,28 +284,47 @@ class AgentLoopService:
             notes=f"Agent action {decision_clean}: {target_action.get('title')}",
         )
 
-        # Generate ready-to-launch Paid Ad Wrapper when approving an Organic Winner Boost
+        # Generate ready-to-launch Paid Ad Wrapper & trigger Phase 3 Execution when approving
         boost_wrapper = None
-        if decision_clean == "approve" and target_action.get("action_type") == "boost_organic_winner":
-            short_prod = (target_action.get("product_name") or "this product").split("-")[0].strip()[:45]
-            boost_wrapper = {
-                "ad_headline": f"{short_prod} — Open Parcel Check + Cash on Delivery!",
-                "primary_text": (
-                    f"🔥 Thousands of viewers loved this video! Now get {short_prod} delivered anywhere in Pakistan.\n\n"
-                    "✅ Rider ke samne parcel khol kar check karein\n"
-                    "✅ 7-Day Easy Replacement Warranty\n"
-                    "✅ Cash on Delivery Available\n\n"
-                    "👇 Tap 'Shop Now' or Message on WhatsApp to confirm your order!"
-                ),
-                "recommended_budget": target_action.get("recommended_budget"),
-                "targeting_tip": "Use Existing Post (Spark Ad / Boost) to keep all organic views, likes, and comments attached.",
-            }
-            target_action["boost_wrapper"] = boost_wrapper
+        execution_result = None
+        if decision_clean == "approve":
+            from app.services.execution_service import ExecutionService
+            if target_action.get("action_type") == "boost_organic_winner":
+                short_prod = (target_action.get("product_name") or "this product").split("-")[0].strip()[:45]
+                boost_wrapper = {
+                    "ad_headline": f"{short_prod} — Open Parcel Check + Cash on Delivery!",
+                    "primary_text": (
+                        f"🔥 Thousands of viewers loved this video! Now get {short_prod} delivered anywhere in Pakistan.\n\n"
+                        "✅ Rider ke samne parcel khol kar check karein\n"
+                        "✅ 7-Day Easy Replacement Warranty\n"
+                        "✅ Cash on Delivery Available\n\n"
+                        "👇 Tap 'Shop Now' or Message on WhatsApp to confirm your order!"
+                    ),
+                    "recommended_budget": target_action.get("recommended_budget"),
+                    "targeting_tip": "Use Existing Post (Spark Ad / Boost) to keep all organic views, likes, and comments attached.",
+                }
+                target_action["boost_wrapper"] = boost_wrapper
+                execution_result = ExecutionService.boost_winner(
+                    workspace_id=ws_id,
+                    product_name=short_prod,
+                    daily_budget_pkr=1500.0,
+                    hook_preview=target_action.get("hook_preview") or "",
+                    permalink=target_action.get("permalink"),
+                )
+                target_action["execution_result"] = execution_result
+            elif target_action.get("action_type") == "pause_bleeding_ad":
+                execution_result = ExecutionService.pause_campaign(
+                    workspace_id=ws_id,
+                    campaign_id=target_action.get("hook_preview") or "",
+                    campaign_name=target_action.get("title") or "",
+                )
+                target_action["execution_result"] = execution_result
 
         state["learning_summary"] = LearningService.get_learned_insights(ws_id)
         return {
             "status": target_action["status"],
             "action": target_action,
             "boost_wrapper": boost_wrapper,
+            "execution_result": execution_result,
             "learning_summary": state["learning_summary"],
         }
