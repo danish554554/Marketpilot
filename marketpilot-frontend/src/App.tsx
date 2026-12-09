@@ -12,6 +12,7 @@ import { Products } from './pages/Products';
 import { BrandKit } from './pages/BrandKit';
 import { Briefs } from './pages/Briefs';
 import { ExportCenter } from './pages/ExportCenter';
+import { AgentCommandCenter } from './components/AgentCommandCenter';
 import { BrandKit as BrandKitType, MarketingStrategy, Product, TrendSignal } from './types';
 import { api } from './api/endpoints';
 import { getAuthToken } from './api/client';
@@ -226,30 +227,16 @@ export function App() {
             <div className="space-y-6 max-w-[1400px] mx-auto">
               <div>
                 <small className="text-[9px] font-extrabold tracking-wider text-slate-400 uppercase">
-                  MANUAL PERFORMANCE TRACKING
+                  AUTONOMOUS AGENT &amp; PERFORMANCE
                 </small>
                 <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-brand-ink tracking-tight mt-1">
-                  Learn from what you publish.
+                  Observe, Think, Act &amp; Learn.
                 </h1>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Enter organic and paid results manually to enrich future AI recommendations.
+                  Monitor organic Reels/TikToks, run the Comment-to-DM Sales Bot, and publish or boost winners within your daily spend cap.
                 </p>
               </div>
-              <div className="bg-white border border-brand-line rounded-2xl p-8 shadow-card text-center max-w-[500px] mx-auto space-y-3">
-                <div className="w-12 h-12 rounded-xl bg-brand-pale text-brand-green grid place-items-center mx-auto text-xl font-bold">
-                  ↗
-                </div>
-                <h2 className="text-lg font-display font-bold text-brand-ink">+18% Profile Visits</h2>
-                <p className="text-xs text-slate-500">
-                  Organic reel posts targeting “What fits inside” showed the highest save rate this week.
-                </p>
-                <button
-                  onClick={() => setActivePage('studio')}
-                  className="bg-brand-green text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm hover:bg-brand-green-dark"
-                >
-                  Create More Content
-                </button>
-              </div>
+              <AgentCommandCenter />
             </div>
           )}
 
