@@ -690,37 +690,44 @@ def login(payload: LoginRequest) -> AuthResponse:
 @router.post("/password-reset", response_model=MessageResponse)
 def request_password_reset(payload: PasswordResetEmailRequest, request: Request) -> MessageResponse:
     email_clean = str(payload.email).strip().lower()
+    frontend_base = _get_base_frontend_url(request)
+    redirect_url = str(payload.redirect_url) if payload.redirect_url else f"{frontend_base}/reset-password"
+
+    # 1. Use Supabase's native reset_password_for_email first (does not get invalidated by generate_link)
+    supa_sent = False
     try:
-        from app.config import get_settings
-        frontend_base = _get_base_frontend_url(request)
-        redirect_url = payload.redirect_url or f"{frontend_base}/reset-password"
+        get_anon_client().auth.reset_password_for_email(
+            email_clean,
+            {"redirect_to": redirect_url},
+        )
+        supa_sent = True
+    except Exception as supa_err:
+        print(f"Notice: Supabase reset_password_for_email failed ({supa_err}), falling back to admin link + SMTP")
+
+    if supa_sent:
+        return MessageResponse(message="A password-reset link has been sent to your Gmail inbox (check Spam if not visible).")
+
+    # 2. Fallback: admin.generate_link + synchronous Gmail SMTP
+    smtp_sent = False
+    try:
         service_client = get_service_client()
         link_res = service_client.auth.admin.generate_link({
             "type": "recovery",
             "email": email_clean,
-            "options": {"redirect_to": redirect_url}
+            "options": {"redirect_to": redirect_url},
         })
         if link_res and link_res.properties and link_res.properties.action_link:
-            action_link = link_res.properties.action_link
-            def _send_reset_email_bg():
-                try:
-                    from app.services.email_service import send_password_reset_email
-                    send_password_reset_email(email_clean, action_link)
-                except Exception as e:
-                    print(f"Notice: direct password reset email error: {e}")
-            threading.Thread(target=_send_reset_email_bg, daemon=True).start()
+            from app.services.email_service import send_password_reset_email
+            smtp_sent = send_password_reset_email(email_clean, link_res.properties.action_link)
     except Exception as exc:
-        print(f"Notice: Password reset link generation error: {exc}")
-        try:
-            from app.config import get_settings
-            frontend_base = _get_base_frontend_url(request)
-            fallback_url = payload.redirect_url or f"{frontend_base}/reset-password"
-            get_anon_client().auth.reset_password_for_email(
-                email_clean,
-                {"redirect_to": fallback_url}
-            )
-        except Exception:
-            pass
+        print(f"Notice: Password reset fallback error: {exc}")
+
+    if not smtp_sent:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Could not send password reset email right now (rate limit or SMTP block). Please wait 60 seconds and try again.",
+        )
+
     return MessageResponse(message="If that email belongs to an account, a password-reset link has been sent.")
 
 
