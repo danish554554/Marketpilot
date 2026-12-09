@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     meta_ig_user_id: str | None = None
     meta_page_id: str | None = None
     meta_ad_account_id: str | None = None
+    meta_webhook_verify_token: str = "marketpilot_meta_verify_2026"
+    meta_app_secret: str | None = None
     serper_api_key: str | None = None
     apify_api_token: str | None = None
 
