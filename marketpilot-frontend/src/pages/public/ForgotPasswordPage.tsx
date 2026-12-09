@@ -18,8 +18,7 @@ export function ForgotPasswordPage() {
       await api.requestPasswordReset(email);
       setSubmitted(true);
     } catch (err: any) {
-      // Return friendly response even if backend connection is unavailable
-      setSubmitted(true);
+      setError(err.response?.data?.detail || err.message || 'Could not send reset email. Please wait 60 seconds and try again.');
     } finally {
       setLoading(false);
     }
