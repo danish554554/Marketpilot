@@ -10,8 +10,10 @@ import {
   MessageCircle,
   PlusCircle,
   RefreshCw,
+  Rocket,
   Send,
   Shield,
+  ShieldCheck,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -21,7 +23,7 @@ import {
 import { api } from '../api/endpoints';
 
 export const AgentCommandCenter: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'loop' | 'sales_bot'>('loop');
+  const [activeTab, setActiveTab] = useState<'loop' | 'sales_bot' | 'execution'>('loop');
 
   // ── Phase 1 State ──────────────────────────────────────────────────────────
   const [agentState, setAgentState] = useState<any>(null);
@@ -50,18 +52,39 @@ export const AgentCommandCenter: React.FC = () => {
   const [orderLinkInput, setOrderLinkInput] = useState('');
   const [waInput, setWaInput] = useState('');
 
+  // ── Phase 3 Execution State ────────────────────────────────────────────────
+  const [execState, setExecState] = useState<any>(null);
+  const [savingExec, setSavingExec] = useState(false);
+  const [capInput, setCapInput] = useState('3000');
+  const [pubPlatform, setPubPlatform] = useState<'facebook' | 'instagram'>('facebook');
+  const [pubProduct, setPubProduct] = useState('');
+  const [pubCaption, setPubCaption] = useState('');
+  const [pubMediaUrl, setPubMediaUrl] = useState('');
+  const [pubIsVideo, setPubIsVideo] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+
+  const [boostProd, setBoostProd] = useState('');
+  const [boostBudget, setBoostBudget] = useState('1500');
+  const [boostHook, setBoostHook] = useState('');
+  const [boosting, setBoosting] = useState(false);
+
   const loadState = async () => {
     setRunning(true);
     try {
-      const [aData, bData] = await Promise.allSettled([
+      const [aData, bData, eData] = await Promise.allSettled([
         api.getAgentState(),
         api.getSalesBotState(),
+        api.getExecutionState(),
       ]);
       if (aData.status === 'fulfilled') setAgentState(aData.value);
       if (bData.status === 'fulfilled') {
         setBotState(bData.value);
         setOrderLinkInput(bData.value?.settings?.order_link || '');
         setWaInput(bData.value?.settings?.whatsapp_number || '');
+      }
+      if (eData.status === 'fulfilled') {
+        setExecState(eData.value);
+        setCapInput(String(eData.value?.settings?.max_daily_budget_pkr ?? 3000));
       }
     } finally {
       setRunning(false);
@@ -180,6 +203,62 @@ export const AgentCommandCenter: React.FC = () => {
     setTimeout(() => setCopiedWebhook(null), 2000);
   };
 
+  const handleToggleExecSetting = async (patch: Record<string, any>) => {
+    setSavingExec(true);
+    try {
+      const res = await api.updateExecutionSettings(patch);
+      setExecState((prev: any) => (prev ? { ...prev, settings: res.settings } : prev));
+    } finally {
+      setSavingExec(false);
+    }
+  };
+
+  const handleSaveCap = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(capInput);
+    if (!num || num < 100) return;
+    await handleToggleExecSetting({ max_daily_budget_pkr: num });
+  };
+
+  const handlePublishPost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pubCaption.trim()) return;
+    setPublishing(true);
+    try {
+      const res = await api.executePublish({
+        platform: pubPlatform,
+        caption: pubCaption.trim(),
+        media_url: pubMediaUrl.trim() || undefined,
+        is_video: pubIsVideo,
+        product_name: pubProduct.trim() || undefined,
+      });
+      setExecState((prev: any) => (prev ? { ...prev, history: res.history } : prev));
+      setPubCaption('');
+      setPubMediaUrl('');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleBoostWinner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!boostProd.trim()) return;
+    setBoosting(true);
+    try {
+      const res = await api.executeBoost({
+        product_name: boostProd.trim(),
+        daily_budget_pkr: Number(boostBudget) || 1500,
+        hook_preview: boostHook.trim(),
+      });
+      setExecState((prev: any) => (prev ? { ...prev, history: res.history } : prev));
+    } finally {
+      setBoosting(false);
+    }
+  };
+
+  const execCfg = execState?.settings || {};
+  const execHistory = execState?.history || [];
+
   const meta = agentState?.meta_connection;
   const obs = agentState?.observations;
   const actions = agentState?.actions || [];
@@ -204,17 +283,21 @@ export const AgentCommandCenter: React.FC = () => {
           <h2 className="text-lg sm:text-xl font-display font-extrabold text-brand-ink mt-1">
             {activeTab === 'loop'
               ? 'Observe → Think → Act → Learn Command Center'
-              : 'Instant Comment-to-DM Sales Bot & Meta Webhooks'}
+              : activeTab === 'sales_bot'
+              ? 'Instant Comment-to-DM Sales Bot & Meta Webhooks'
+              : 'Auto-Publish & Boost Ads (with Daily Spend Guardrail)'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {activeTab === 'loop'
               ? 'Monitors your organic Reels/TikToks & Meta Ads, detects viral winners ready to boost, and learns from every approval.'
-              : 'Automatically replies to Instagram & Facebook "Price?" comments and sends COD order details in DM 24/7.'}
+              : activeTab === 'sales_bot'
+              ? 'Automatically replies to Instagram & Facebook "Price?" comments and sends COD order details in DM 24/7.'
+              : 'Publishes posts to Facebook/Instagram and boosts winning organic videos within your strict daily spend cap.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <div className="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl border border-slate-200">
             <button
               type="button"
               onClick={() => setActiveTab('loop')}
@@ -225,7 +308,7 @@ export const AgentCommandCenter: React.FC = () => {
               }`}
             >
               <Brain size={13} />
-              <span>Phase 1: Agent Loop</span>
+              <span>Phase 1: Loop</span>
             </button>
             <button
               type="button"
@@ -237,7 +320,19 @@ export const AgentCommandCenter: React.FC = () => {
               }`}
             >
               <MessageCircle size={13} />
-              <span>Phase 2: Comment-to-DM Bot</span>
+              <span>Phase 2: Sales Bot</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('execution')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'execution'
+                  ? 'bg-white text-brand-green shadow-2xs'
+                  : 'text-slate-600 hover:text-brand-ink'
+              }`}
+            >
+              <Rocket size={13} />
+              <span>Phase 3: Publish &amp; Boost</span>
             </button>
           </div>
         </div>
@@ -701,6 +796,195 @@ export const AgentCommandCenter: React.FC = () => {
                         </pre>
                       </div>
                     )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* ═══════════════════════ TAB 3: PHASE 3 PUBLISH & BOOST ═══════════════════════ */}
+      {activeTab === 'execution' && (
+        <div className="space-y-5">
+          {/* Spend Guardrail + Safe Dry-Run Control */}
+          <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-brand-ink">
+                <ShieldCheck size={15} className="text-brand-green" />
+                <span>Daily Spend Guardrail &amp; Execution Mode</span>
+              </div>
+              <p className="text-[11px] text-slate-600">
+                Any ad boost above your daily cap is automatically blocked. Meta campaigns are always created <strong>PAUSED</strong> for final review.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <form onSubmit={handleSaveCap} className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-600">Max Cap (Rs.):</span>
+                <input
+                  type="number"
+                  min="100"
+                  value={capInput}
+                  onChange={(e) => setCapInput(e.target.value)}
+                  className="w-24 px-2.5 py-1.5 text-xs rounded-lg border border-brand-line bg-white font-bold"
+                />
+                <button
+                  type="submit"
+                  disabled={savingExec}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold cursor-pointer"
+                >
+                  Save
+                </button>
+              </form>
+              <button
+                type="button"
+                disabled={savingExec}
+                onClick={() => handleToggleExecSetting({ dry_run_mode: !execCfg.dry_run_mode })}
+                className={`px-3 py-1.5 rounded-full text-[10px] font-extrabold cursor-pointer ${
+                  execCfg.dry_run_mode !== false
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                    : 'bg-brand-green text-white'
+                }`}
+              >
+                {execCfg.dry_run_mode !== false ? '○ SAFE DRY-RUN MODE' : '● LIVE META EXECUTION ON'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Auto-Publish Form */}
+            <form onSubmit={handlePublishPost} className="p-4 rounded-xl border border-slate-200 bg-[#fafcfb] space-y-3">
+              <strong className="text-xs font-extrabold text-brand-ink flex items-center gap-1.5">
+                <Send size={13} className="text-brand-green" />
+                <span>Publish Post / Reel to Facebook or Instagram</span>
+              </strong>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={pubPlatform}
+                  onChange={(e) => setPubPlatform(e.target.value as any)}
+                  className="px-3 py-2 text-xs rounded-lg border border-brand-line bg-white font-semibold"
+                >
+                  <option value="facebook">Facebook Page</option>
+                  <option value="instagram">Instagram Professional</option>
+                </select>
+                <input
+                  type="text"
+                  value={pubProduct}
+                  onChange={(e) => setPubProduct(e.target.value)}
+                  placeholder="Product name (optional)"
+                  className="px-3 py-2 text-xs rounded-lg border border-brand-line bg-white"
+                />
+              </div>
+              <textarea
+                required
+                rows={3}
+                value={pubCaption}
+                onChange={(e) => setPubCaption(e.target.value)}
+                placeholder="Paste your ready caption / script from Content Studio..."
+                className="w-full px-3 py-2 text-xs rounded-lg border border-brand-line bg-white"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={pubMediaUrl}
+                  onChange={(e) => setPubMediaUrl(e.target.value)}
+                  placeholder="Public image/video URL (required for Instagram)"
+                  className="flex-1 min-w-[180px] px-3 py-2 text-xs rounded-lg border border-brand-line bg-white"
+                />
+                <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pubIsVideo}
+                    onChange={(e) => setPubIsVideo(e.target.checked)}
+                  />
+                  <span>Reel/Video</span>
+                </label>
+                <button
+                  type="submit"
+                  disabled={publishing}
+                  className="px-4 py-2 rounded-lg bg-brand-green hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                >
+                  {publishing ? 'Sending...' : execCfg.dry_run_mode !== false ? 'Test Publish (Dry-Run)' : 'Publish Live'}
+                </button>
+              </div>
+            </form>
+
+            {/* Auto-Boost Winning Video Form */}
+            <form onSubmit={handleBoostWinner} className="p-4 rounded-xl border border-slate-200 bg-[#fafcfb] space-y-3">
+              <strong className="text-xs font-extrabold text-brand-ink flex items-center gap-1.5">
+                <Flame size={13} className="text-amber-600" />
+                <span>Boost Winning Organic Video (Guardrail Protected)</span>
+              </strong>
+              <input
+                type="text"
+                required
+                value={boostProd}
+                onChange={(e) => setBoostProd(e.target.value)}
+                placeholder="Winning product name (e.g. Electric Shaver)"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-brand-line bg-white"
+              />
+              <input
+                type="text"
+                value={boostHook}
+                onChange={(e) => setBoostHook(e.target.value)}
+                placeholder="Winning organic video hook / URL"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-brand-line bg-white"
+              />
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 flex-1">
+                  <span className="text-[11px] font-bold text-slate-600 shrink-0">Daily Budget (Rs.):</span>
+                  <input
+                    type="number"
+                    min="100"
+                    value={boostBudget}
+                    onChange={(e) => setBoostBudget(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-brand-line bg-white font-bold"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={boosting}
+                  className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                >
+                  {boosting ? 'Checking Cap...' : 'Boost Winner'}
+                </button>
+              </div>
+              <p className="text-[10px] text-slate-500">
+                Try entering a budget above Rs. {execCfg.max_daily_budget_pkr ?? 3000} to see the Spend Guardrail block it automatically.
+              </p>
+            </form>
+          </div>
+
+          {/* Execution Log */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              Execution History ({execHistory.length})
+            </h3>
+            {execHistory.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                No executions yet. Test publishing or boosting above, or approve an action in Phase 1.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {execHistory.map((ex: any) => (
+                  <div key={ex.id} className="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 mr-2">
+                        {ex.action_type?.replace('_', ' ')} · {ex.platform}
+                      </span>
+                      <strong className="text-brand-ink">{ex.product_name}</strong>
+                      <p className="text-[11px] text-slate-600 mt-1">{ex.detail}</p>
+                    </div>
+                    <span
+                      className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0 ${
+                        ex.status === 'blocked_guardrail'
+                          ? 'bg-rose-100 text-rose-800'
+                          : ex.status?.includes('live') || ex.status?.includes('created')
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {ex.status}
+                    </span>
                   </div>
                 ))}
               </div>

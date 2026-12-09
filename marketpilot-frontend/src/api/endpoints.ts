@@ -412,4 +412,38 @@ export const api = {
     const res = await apiClient.post('/sales-bot/simulate', params);
     return res.data;
   },
+
+  // Phase 3: Auto-Publish & Auto-Boost with Spend Guardrail
+  getExecutionState: async () => {
+    const res = await apiClient.get('/agent/execution/state');
+    return res.data;
+  },
+  updateExecutionSettings: async (params: {
+    dry_run_mode?: boolean;
+    max_daily_budget_pkr?: number;
+    auto_publish_enabled?: boolean;
+    auto_boost_enabled?: boolean;
+  }) => {
+    const res = await apiClient.post('/agent/execution/settings', params);
+    return res.data;
+  },
+  executePublish: async (params: {
+    platform: 'facebook' | 'instagram';
+    caption: string;
+    media_url?: string;
+    is_video?: boolean;
+    product_name?: string;
+  }) => {
+    const res = await apiClient.post('/agent/execute/publish', params);
+    return res.data;
+  },
+  executeBoost: async (params: {
+    product_name: string;
+    daily_budget_pkr: number;
+    hook_preview?: string;
+    permalink?: string;
+  }) => {
+    const res = await apiClient.post('/agent/execute/boost', params);
+    return res.data;
+  },
 };
